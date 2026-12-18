@@ -6,10 +6,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: curl -fsSL --retry 3 -X POST "https://temp.sh/SIhEH/guildbound_v17_part3.html" -o guildbound_v17_part3.html
-      - run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
+      - name: Download and push
+        run: |
+          curl -fsSL --retry 3 -X POST "https://temp.sh/SIhEH/guildbound_v17_part3.html" -o /tmp/gb_new.html
+          cp /tmp/gb_new.html guildbound_v17_part3.html
           git add guildbound_v17_part3.html
-          git commit -m "Auto-add Garrick to story quests, change story backgrounds, expand town"
-          git push
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Auto-add Garrick to story quests, change story backgrounds, expand town"
+          git push origin HEAD:main
