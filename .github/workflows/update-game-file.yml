@@ -1,0 +1,15 @@
+name: Update game file
+on:
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL --retry 3 -X POST "https://temp.sh/SIhEH/guildbound_v17_part3.html" -o guildbound_v17_part3.html
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add guildbound_v17_part3.html
+          git commit -m "Auto-add Garrick to story quests, change story backgrounds, expand town"
+          git push
