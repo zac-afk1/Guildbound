@@ -2675,6 +2675,81 @@ input:focus-visible {
   color: var(--muted);
 }
 
+.npc-tile {
+  position: relative;
+}
+
+.npc-tile.has-alert {
+  border-color: #ffd76a;
+  background: linear-gradient(160deg,#3b2f47,#252b43 70%);
+}
+
+.npc-alert {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #d9433a;
+  color: #fff;
+  border: 2px solid #ffd76a;
+  font-style: normal;
+  font-family: Arial,sans-serif;
+  font-weight: bold;
+  font-size: 16px;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #171827;
+  animation: npcAlert 1.2s ease-in-out infinite;
+}
+
+.guild-menu-grid button small.npc-favor-alert {
+  color: #ffd76a;
+  font-weight: bold;
+}
+
+@keyframes npcAlert {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+}
+
+.favor-box {
+  border-left-color: #ff8a5c;
+  background: linear-gradient(110deg,#3a2c42,#20263c 75%);
+}
+
+.favor-done {
+  border-left-color: var(--green);
+  background: #1f332f;
+}
+
+.favor-box p, .favor-done p {
+  margin: 6px 0;
+}
+
+.favor-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.favor-options button {
+  width: 100%;
+  margin: 0;
+}
+
+.favor-options .small {
+  display: block;
+  margin-top: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .npc-alert { animation: none; }
+}
+
 .menu-modal {
   width: min(520px,100%);
   max-height: 88vh;
@@ -3063,7 +3138,7 @@ const TOWN_QUESTS=[
 const findQuest=id=>quests.find(q=>q.id===id)||TOWN_QUESTS.find(q=>q.id===id);
 let hero=null,selectedClass=null,enemy=null,enemies=[],party=[],activeQuest=null,turn=0,won=false,report=[],selectedEnemyId=null;
 let partyTactics={},protectActive=false,evading=false,battleActive=false,battleBusy=false,battleGuard=false;
-let state={statFix:1,guildmaster:'rowena',gold:20,xp:0,level:1,skillPoints:1,rank:0,rep:0,completed:0,town:0,weaponBonus:0,armorBonus:0};
+let state={statFix:1,guildmaster:'rowena',gold:20,xp:0,level:1,skillPoints:1,rank:0,rep:0,completed:0,town:0,weaponBonus:0,armorBonus:0,favors:{},favorDone:{},favorThanks:{}};
 const itemDB={
  ironSword:{cls:'Warrior',name:'Iron Sword',icon:'⚔️',slot:'weapon',rarity:'common',desc:'A dependable guild-issue blade.',str:2,def:0,price:18},
  dagger:{cls:'Thief',name:'Adventurer Dagger',icon:'🗡️',slot:'weapon',rarity:'common',desc:'Light, quick, and easy to handle.',str:1,agi:1,price:14},
@@ -3122,7 +3197,7 @@ function show(id){window.scrollTo(0,0);document.querySelectorAll('.screen').forE
 function showTab(tab){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));['home','quests','character','town','office'].forEach(t=>$(t+'Tab').style.display=t===tab?'block':'none');render();sndSfx('cursor');sndScene()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 document.querySelectorAll('[data-class]').forEach(b=>b.addEventListener('click',()=>{selectedClass=b.dataset.class;document.querySelectorAll('[data-class]').forEach(x=>x.style.background=x===b?'#8b673f':'');$('classHint').textContent=selectedClass+' selected. Your journey begins with '+classes[selectedClass].hp+' HP.';$('startBtn').disabled=false}));
-$('startBtn').onclick=()=>{let sb=$('startBtn');if($('loadBtn').style.display==='block'&&!sb.dataset.ok){sb.dataset.ok=1;sb.textContent='TAP AGAIN TO REPLACE YOUR SAVE';return}let name=$('heroName').value.trim()||'Aldric';let c=classes[selectedClass];state={statFix:1,guildmaster:'rowena',gold:20,xp:0,level:1,skillPoints:1,rank:0,rep:0,completed:0,town:0,weaponBonus:0,armorBonus:0,facilities:{training:0,infirmary:0,armory:0,library:0},guildMembers:[],recruitCandidates:[],recruitSerial:0,recruitBatchRank:0,soundOn:SND.on,soundVol:SND.vol};report=[];hero={name,cls:selectedClass,hp:c.hp,maxHp:c.hp,mp:c.mp,maxMp:c.mp,str:c.str,def:c.def,agi:c.agi,int:c.int,weapon:c.weapon,...look};inventory=[];party=[];partyTactics={};equipped={weapon:null,armor:null,head:null,accessory:null};addItem(selectedClass==='Warrior'?'ironSword':selectedClass==='Thief'?'dagger':selectedClass==='White Mage'?'oakStaff':'noviceRod');addItem('travelerTunic');equipped.weapon=selectedClass==='Warrior'?'ironSword':selectedClass==='Thief'?'dagger':selectedClass==='White Mage'?'oakStaff':'noviceRod';equipped.armor='travelerTunic';inventory=inventory.filter(x=>x.id!==equipped.weapon&&x.id!=='travelerTunic');addItem('healthPotion',2);state.recruitCandidates=[rollRecruit(),rollRecruit(),rollRecruit()];hero.backstory=pickedBg;BG[pickedBg].fx();$('welcomeName').textContent=name.toUpperCase();$('heroBattleName').textContent=name; $('heroBattleArt').innerHTML=avatarMarkup(); $('storyText').textContent='The guildmaster welcomes '+name+' as a new '+selectedClass+'. A brass token is placed in your hand. “Earn your place. Make your name.”';show('game');showTab('home');render();sndSfx('confirm');sndSfx('save')};
+$('startBtn').onclick=()=>{let sb=$('startBtn');if($('loadBtn').style.display==='block'&&!sb.dataset.ok){sb.dataset.ok=1;sb.textContent='TAP AGAIN TO REPLACE YOUR SAVE';return}let name=$('heroName').value.trim()||'Aldric';let c=classes[selectedClass];state={statFix:1,guildmaster:'rowena',gold:20,xp:0,level:1,skillPoints:1,rank:0,rep:0,completed:0,town:0,weaponBonus:0,armorBonus:0,favors:{},favorDone:{},favorThanks:{},facilities:{training:0,infirmary:0,armory:0,library:0},guildMembers:[],recruitCandidates:[],recruitSerial:0,recruitBatchRank:0,soundOn:SND.on,soundVol:SND.vol};report=[];hero={name,cls:selectedClass,hp:c.hp,maxHp:c.hp,mp:c.mp,maxMp:c.mp,str:c.str,def:c.def,agi:c.agi,int:c.int,weapon:c.weapon,...look};inventory=[];party=[];partyTactics={};equipped={weapon:null,armor:null,head:null,accessory:null};addItem(selectedClass==='Warrior'?'ironSword':selectedClass==='Thief'?'dagger':selectedClass==='White Mage'?'oakStaff':'noviceRod');addItem('travelerTunic');equipped.weapon=selectedClass==='Warrior'?'ironSword':selectedClass==='Thief'?'dagger':selectedClass==='White Mage'?'oakStaff':'noviceRod';equipped.armor='travelerTunic';inventory=inventory.filter(x=>x.id!==equipped.weapon&&x.id!=='travelerTunic');addItem('healthPotion',2);state.recruitCandidates=[rollRecruit(),rollRecruit(),rollRecruit()];hero.backstory=pickedBg;BG[pickedBg].fx();$('welcomeName').textContent=name.toUpperCase();$('heroBattleName').textContent=name; $('heroBattleArt').innerHTML=avatarMarkup(); $('storyText').textContent='The guildmaster welcomes '+name+' as a new '+selectedClass+'. A brass token is placed in your hand. “Earn your place. Make your name.”';show('game');showTab('home');render();sndSfx('confirm');sndSfx('save')};
 function companionNextXP(m){return 20+(Math.max(1,m.level||1)-1)*15;}
 function companionSkill(m){return m.cls==='Warrior'?(m.level>=4?'Vanguard Guard':m.level>=2?'Shield Bash':'Shield Training'):m.cls==='Thief'?(m.level>=4?'Backstab':m.level>=2?'Double Strike':'Quick Hands'):m.cls==='White Mage'?(m.level>=4?'Greater Mend':m.level>=2?'Group Prayer':'Lesser Mend'):(m.level>=4?'Flame Burst':m.level>=2?'Ember Lance':'Spark Adept');}
 function renderPartyRoster(){$('partyRoster').innerHTML=(party.length?party.map(m=>`<span class="pface">${companionMarkup(m)}</span>`).join('')+`<p class="small">${party.map(m=>m.name+' '+cutOf(m)+'%').join(' · ')}</p>`:'<p class="small">You’re working alone.</p>')+`<button style="width:100%" onclick="openShop('roster')">📜 GUILD ROSTER</button>`}
@@ -3527,7 +3602,7 @@ try{let saved=JSON.parse(localStorage.getItem('guildboundSave')||'null');if(save
 function saveData(){return {saveVersion:2,hero,state,inventory,equipped,report,selectedClass,party,partyTactics}}
 function saveMessage(text,ok){['introSaveMsg','guildSaveMsg'].forEach(id=>{let el=$(id);if(el){el.textContent=text;el.className='small '+(ok?'green':'red')}})}
 function exportSave(){if(!hero){saveMessage('Start or load an adventure before exporting.',false);return}try{let blob=new Blob([JSON.stringify(saveData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='guildbound-save.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);sndSfx('save');saveMessage('Save exported as guildbound-save.json.',true)}catch(e){saveMessage('Could not export the save.',false)}}
-function applySave(saved){if(!saved||typeof saved!=='object'||!saved.hero||typeof saved.hero!=='object'||typeof saved.hero.name!=='string'||!classes[saved.hero.cls])throw new Error('invalid save');let c=classes[saved.hero.cls];hero={...saved.hero};['hp','maxHp','mp','maxMp','str','def','agi','int'].forEach(k=>{if(!Number.isFinite(hero[k]))hero[k]=c[k]});hero.name=String(hero.name).trim().slice(0,32)||'Aldric';state={...state,...(saved.state&&typeof saved.state==='object'?saved.state:{})};state.gold=Number.isFinite(Number(state.gold))?Number(state.gold):0;state.xp=Number.isFinite(Number(state.xp))?Math.max(0,Number(state.xp)):0;state.level=Math.max(1,Number(state.level)||1);state.rank=Math.max(0,Math.min(4,Number(state.rank)||0));state.rep=Number(state.rep)||0;state.completed=Number(state.completed)||0;state.town=Number(state.town)||0;state.townQuestsDone=state.townQuestsDone&&typeof state.townQuestsDone==='object'?state.townQuestsDone:{};state.bondQuests=state.bondQuests&&typeof state.bondQuests==='object'?state.bondQuests:{};state.week=state.week&&typeof state.week==='object'?state.week:null;state.weekReport=state.weekReport&&typeof state.weekReport==='object'?state.weekReport:null;if(state.weekReport)state.weekReport.fresh=0;state.facilities={training:0,infirmary:0,armory:0,library:0,...(state.facilities||{})};const svG=saved.state&&typeof saved.state==='object'?saved.state:{};['guildParties','guildOffers','guildDispatches'].forEach(k=>{state[k]=Array.isArray(svG[k])?svG[k].filter(x=>x&&typeof x==='object'):[]});state.guildSerial=Number(svG.guildSerial)||0;state.guildDone=Number(svG.guildDone)||0;state.guildSeeded=svG.guildSeeded?1:0;state.guildMembers=Array.isArray(state.guildMembers)?state.guildMembers:[];state.recruitCandidates=Array.isArray(state.recruitCandidates)?state.recruitCandidates:[];state.recruitSerial=state.recruitSerial||0;state.recruitBatchRank=state.recruitBatchRank==null?(state.rank||0):state.recruitBatchRank;state.skillPoints=Number.isFinite(state.skillPoints)?Math.max(0,state.skillPoints):null;state.skills=state.skills&&typeof state.skills==='object'?state.skills:{};if(state.skillPoints==null)state.skillPoints=points();if(!state.statFix){const n=(state.level||1)-1;if(hero.cls.endsWith('Mage'))hero.int+=n;if(hero.cls==='Thief')hero.agi+=n;state.statFix=1}inventory=Array.isArray(saved.inventory)?saved.inventory.filter(x=>x&&itemDB[x.id]):[];equipped={weapon:null,armor:null,head:null,accessory:null,...(saved.equipped&&typeof saved.equipped==='object'?saved.equipped:{})};for(const k of Object.keys(equipped))if(equipped[k]&&!itemDB[equipped[k]])equipped[k]=null;report=Array.isArray(saved.report)?saved.report.map(String):[];party=Array.isArray(saved.party)?saved.party.filter(m=>m&&m.cls&&classes[m.cls]):[];partyTactics={...(saved.partyTactics&&typeof saved.partyTactics==='object'?saved.partyTactics:{})};party.forEach(m=>{if(!Number.isFinite(m.hp))m.hp=classes[m.cls].hp;if(m.currentHp==null)m.currentHp=m.hp;if(m.level==null)m.level=1;if(m.xp==null)m.xp=0;if(m.bond==null)m.bond=0;if(m.skillPoints==null)m.skillPoints=0;if(!m.skill)m.skill=companionSkill(m);if(!partyTactics[m.id])partyTactics[m.id]=m.cls==='White Mage'?'heal':m.cls==='Warrior'?'protect':'attack'});ensureGuildRoster();selectedClass=saved.selectedClass||hero.cls;$('welcomeName').textContent=hero.name.toUpperCase();$('heroBattleName').textContent=hero.name;sndFromState(state);show('game');showTab('home')}
+function applySave(saved){if(!saved||typeof saved!=='object'||!saved.hero||typeof saved.hero!=='object'||typeof saved.hero.name!=='string'||!classes[saved.hero.cls])throw new Error('invalid save');let c=classes[saved.hero.cls];hero={...saved.hero};['hp','maxHp','mp','maxMp','str','def','agi','int'].forEach(k=>{if(!Number.isFinite(hero[k]))hero[k]=c[k]});hero.name=String(hero.name).trim().slice(0,32)||'Aldric';state={...state,...(saved.state&&typeof saved.state==='object'?saved.state:{})};state.gold=Number.isFinite(Number(state.gold))?Number(state.gold):0;state.xp=Number.isFinite(Number(state.xp))?Math.max(0,Number(state.xp)):0;state.level=Math.max(1,Number(state.level)||1);state.rank=Math.max(0,Math.min(4,Number(state.rank)||0));state.rep=Number(state.rep)||0;state.completed=Number(state.completed)||0;state.town=Number(state.town)||0;state.townQuestsDone=state.townQuestsDone&&typeof state.townQuestsDone==='object'?state.townQuestsDone:{};state.favors=state.favors&&typeof state.favors==='object'?state.favors:{};state.favorDone=state.favorDone&&typeof state.favorDone==='object'?state.favorDone:{};state.favorThanks=state.favorThanks&&typeof state.favorThanks==='object'?state.favorThanks:{};state.favorDay=Number(state.favorDay)||0;state.bondQuests=state.bondQuests&&typeof state.bondQuests==='object'?state.bondQuests:{};state.week=state.week&&typeof state.week==='object'?state.week:null;state.weekReport=state.weekReport&&typeof state.weekReport==='object'?state.weekReport:null;if(state.weekReport)state.weekReport.fresh=0;state.facilities={training:0,infirmary:0,armory:0,library:0,...(state.facilities||{})};const svG=saved.state&&typeof saved.state==='object'?saved.state:{};['guildParties','guildOffers','guildDispatches'].forEach(k=>{state[k]=Array.isArray(svG[k])?svG[k].filter(x=>x&&typeof x==='object'):[]});state.guildSerial=Number(svG.guildSerial)||0;state.guildDone=Number(svG.guildDone)||0;state.guildSeeded=svG.guildSeeded?1:0;state.guildMembers=Array.isArray(state.guildMembers)?state.guildMembers:[];state.recruitCandidates=Array.isArray(state.recruitCandidates)?state.recruitCandidates:[];state.recruitSerial=state.recruitSerial||0;state.recruitBatchRank=state.recruitBatchRank==null?(state.rank||0):state.recruitBatchRank;state.skillPoints=Number.isFinite(state.skillPoints)?Math.max(0,state.skillPoints):null;state.skills=state.skills&&typeof state.skills==='object'?state.skills:{};if(state.skillPoints==null)state.skillPoints=points();if(!state.statFix){const n=(state.level||1)-1;if(hero.cls.endsWith('Mage'))hero.int+=n;if(hero.cls==='Thief')hero.agi+=n;state.statFix=1}inventory=Array.isArray(saved.inventory)?saved.inventory.filter(x=>x&&itemDB[x.id]):[];equipped={weapon:null,armor:null,head:null,accessory:null,...(saved.equipped&&typeof saved.equipped==='object'?saved.equipped:{})};for(const k of Object.keys(equipped))if(equipped[k]&&!itemDB[equipped[k]])equipped[k]=null;report=Array.isArray(saved.report)?saved.report.map(String):[];party=Array.isArray(saved.party)?saved.party.filter(m=>m&&m.cls&&classes[m.cls]):[];partyTactics={...(saved.partyTactics&&typeof saved.partyTactics==='object'?saved.partyTactics:{})};party.forEach(m=>{if(!Number.isFinite(m.hp))m.hp=classes[m.cls].hp;if(m.currentHp==null)m.currentHp=m.hp;if(m.level==null)m.level=1;if(m.xp==null)m.xp=0;if(m.bond==null)m.bond=0;if(m.skillPoints==null)m.skillPoints=0;if(!m.skill)m.skill=companionSkill(m);if(!partyTactics[m.id])partyTactics[m.id]=m.cls==='White Mage'?'heal':m.cls==='Warrior'?'protect':'attack'});ensureGuildRoster();selectedClass=saved.selectedClass||hero.cls;$('welcomeName').textContent=hero.name.toUpperCase();$('heroBattleName').textContent=hero.name;sndFromState(state);show('game');showTab('home')}
 function importSaveFile(file){if(!file){saveMessage('Choose a JSON save file first.',false);return}let reader=new FileReader();reader.onload=()=>{let saved;try{saved=JSON.parse(reader.result)}catch(e){saveMessage('That file is not valid JSON. Choose a Guildbound save file.',false);return}try{applySave(saved);localStorage.setItem('guildboundSave',JSON.stringify(saveData()));sndSfx('save');saveMessage('Save imported. Welcome back, '+hero.name+'!',true)}catch(e){saveMessage('That file is not a valid Guildbound save.',false)}};reader.onerror=()=>saveMessage('Could not read that file.',false);reader.readAsText(file)}
 $('loadBtn').onclick=()=>{try{let saved=JSON.parse(localStorage.getItem('guildboundSave'));if(!saved||!saved.hero)return;applySave(saved);sndSfx('save')}catch(e){alert('Could not load that save.')}};
 ['introImportInput','guildImportInput'].forEach(id=>{let el=$(id);if(el)el.addEventListener('change',()=>{let f=el.files&&el.files[0];importSaveFile(f);el.value=''})});
@@ -3610,21 +3685,139 @@ function rollTownEvent(day){state.townEvent=null;if(Math.random()<.72){const poo
 function renderTownEvent(){const box=$('townEvent');if(!box)return;const day=state.day||1;if(state.townEventDay!==day)rollTownEvent(day);const ev=state.townEvent&&TOWN_EVENTS.find(e=>e.id===state.townEvent.id);if(!ev){box.innerHTML='<div class="panel"><h2>🏘 TOWN LIFE</h2><p class="small">All is quiet in Brackenridge today. Travel, rest, or wait a day, and new talk will find the town square.</p></div>';return}box.innerHTML=`<div class="panel"><h2>${ev.icon} ${ev.title}</h2><div class="notice">“${ev.text()}”</div>${state.townEvent.done?`<div class="notice">${state.townEvent.result}</div>`:`<div class="actions">${ev.choices.map((c,i)=>`<button data-town-event="${i}">${c.label}</button>`).join('')}</div>`}</div>`;box.querySelectorAll('[data-town-event]').forEach(b=>b.onclick=()=>pickTownEvent(Number(b.dataset.townEvent)))}
 function pickTownEvent(i){const ev=state.townEvent&&TOWN_EVENTS.find(e=>e.id===state.townEvent.id);if(!ev||state.townEvent.done)return;const r=ev.choices[i].fn();state.townEvent.done=true;state.townEvent.ok=!!r.ok;state.townEvent.result=r.text;report.push(ev.icon+' '+ev.title+': '+r.text);sndSfx(r.ok?'confirm':'cancel');render()}
 function talk(k,i){said[k]=npcs[k].talk[i][1]();render()}
-function npcContent(k,extra=''){let n=npcs[k];return `<div class="notice">“${said[k]||n.hi()}”</div><div class="actions">${n.talk.map((t,i)=>`<button onclick="talk('${k}',${i})">${typeof t[0]==='function'?t[0]():t[0]}</button>`).join('')}</div>${extra}`}
+function npcContent(k,extra=''){let n=npcs[k];return `<div class="notice">“${said[k]||n.hi()}”</div>`+favorHTML(k)+`<div class="actions">${n.talk.map((t,i)=>`<button onclick="talk('${k}',${i})">${typeof t[0]==='function'?t[0]():t[0]}</button>`).join('')}</div>${extra}`}
 function npcBox(k,extra=''){let n=npcs[k];return `<div class="panel"><h2>${n.name}</h2>${npcContent(k,extra)}</div>`}
+/* === Town favors: small problems the townsfolk need help with === */
+const FAVORS={
+ shop:[
+  {id:'marla_oil',title:'The Missing Lamp Oil',problem:'A crate of lamp oil never reached my shelves. The carter swears he left it by the east gate. Without it, half the street will be dark tonight.',options:[
+   {label:'Search the east gate',reward:{rep:2,town:1,give:'healthPotion'},text:'You find the crate behind a stack of feed sacks, right where the carter dropped it. Marla laughs with relief and presses a spare potion into your hand. +2 reputation, +1 town prosperity.'},
+   {label:'Buy a fresh crate',gold:6,reward:{rep:3,town:1,give:'healthPotion'},text:'You pay for a fresh crate of oil. Marla claps her hands, promises to remember the kindness, and slips a spare potion into your pack. +3 reputation, +1 town prosperity.'}
+  ]},
+  {id:'marla_shelf',title:'Shelves on the Loose',problem:'The brackets on my back shelf have snapped. One good sneeze and the whole lot comes down on my head.',options:[
+   {label:'Hold the shelf steady',reward:{rep:2,town:1},text:'You hold the shelf steady while Marla drives in new pegs. The jars stop rattling, and she sends you off with a wide smile. +2 reputation, +1 town prosperity.'},
+   {label:'Buy a proper iron bracket',gold:4,reward:{rep:2,town:1,give:'healthPotion'},text:'The new iron bracket will outlast the shop. Marla insists you take a potion for your trouble. +2 reputation, +1 town prosperity, Health Potion.'}
+  ]}
+ ],
+ smith:[
+  {id:'dunna_bellows',title:'The Split Bellows',problem:'My old bellows split down the seam this morning. No bellows, no hot fire. No hot fire, no blades.',options:[
+   {label:'Stitch the leather seam',reward:{rep:2,town:1},text:'You work the seam tight with waxed thread while Dunna holds the leather. The bellows wheeze, then roar back to life. +2 reputation, +1 town prosperity.'},
+   {label:'Buy new bellows leather',gold:6,reward:{rep:3,town:1},text:'Fresh oxhide from the tannery. Dunna tests the bellows and the forge glows bright as noon. She grunts, which is how she says thank you. +3 reputation, +1 town prosperity.'}
+  ]},
+  {id:'dunna_hinge',title:'The Watch House Gate',problem:'The watch house gate hinge has cracked clean through. Bram is too proud to ask for help, but winter is coming.',options:[
+   {label:'Help carry the new hinge',reward:{rep:2},text:'You haul the heavy iron hinge across the square. Bram nods once, and the gate swings true again. +2 reputation.'},
+   {label:'Pay for the iron hinge',gold:5,reward:{rep:3,town:1},text:'Dunna sets the last rivet and waves off your thanks. The watch gate will hold for another twenty years. +3 reputation, +1 town prosperity.'}
+  ]}
+ ],
+ inn:[
+  {id:'hobb_tap',title:'The Leaking Tap',problem:'The cellar tap has sprung a leak. I am losing good ale by the cupful, and my knees are too old for those stairs.',options:[
+   {label:'Tighten the tap for him',reward:{rep:2,town:1},text:'You wrap the thread and give the tap a firm turn. The drip slows, then stops. Hobb cheers and pours you a hot bowl of stew. +2 reputation, +1 town prosperity.'},
+   {label:'Send for a plumber',gold:8,reward:{rep:2,town:1,give:'healthPotion'},text:'A plumber from the lower street fixes the pipe before supper. Hobb is so grateful he slips a potion into your pack. +2 reputation, +1 town prosperity, Health Potion.'}
+  ]},
+  {id:'hobb_blankets',title:'Beds for the Caravan',problem:'A trader caravan is at the gate with ten tired drivers and only six spare beds. I need blankets and a hand airing out the loft.',options:[
+   {label:'Air the loft and carry blankets',reward:{rep:2,town:1},text:'You shake the dust from the spare mattresses and haul down every blanket you can find. The drivers sleep warm tonight. +2 reputation, +1 town prosperity.'},
+   {label:'Buy new wool blankets',gold:5,reward:{rep:3,town:1},text:'New wool blankets, still smelling of the shop. Hobb tucks them under his arm and tells every driver who paid for them. +3 reputation, +1 town prosperity.'}
+  ]}
+ ],
+ maud:[
+  {id:'maud_lantern',title:'Oil for the Dawn Lantern',problem:'The great lantern has burned low. I have no oil left for tonight’s vigil.',options:[
+   {label:'Trim the wick and use the old oil',reward:{rep:2,town:1},text:'You trim the wick and pour the last of the old oil. The flame steadies, and the temple glows warm. +2 reputation, +1 town prosperity.'},
+   {label:'Buy fresh oil from Marla',gold:5,reward:{rep:3,town:1,give:'manaPotion'},text:'The fresh oil burns clear and bright. Maud blesses you and gives you a small tonic for the road. +3 reputation, +1 town prosperity, Mana Tonic.'}
+  ]},
+  {id:'maud_steps',title:'Steps and Sweeping',problem:'The temple steps are slick with moss, and I cannot reach the high windows. A little help would make the Dawn shine brighter.',options:[
+   {label:'Scrub the steps and sweep the hall',reward:{rep:2,town:1,give:'healthPotion'},text:'You scrub until the stone is pale and sweep the dust from every corner. Maud leaves bread and a healing draught on the altar for you. +2 reputation, +1 town prosperity, Health Potion.'},
+   {label:'Pay a neighbour to help',gold:4,reward:{rep:2,town:2},text:'A neighbour scrubs the steps while you clear the high windows. The temple is spotless by noon, and the whole street sees it. +2 reputation, +2 town prosperity.'}
+  ]}
+ ],
+ odell:[
+  {id:'odell_goat',title:'The Runaway Goat',problem:'My best milking goat has got loose again. She is probably eating the cabbage two stalls down.',options:[
+   {label:'Catch the goat yourself',reward:{rep:2,town:1},text:'You corner the goat by the well and lead her home by the collar. She gives you a long, offended look. Odell laughs until he wheezes. +2 reputation, +1 town prosperity.'},
+   {label:'Pay a market boy to fetch her',gold:2,reward:{rep:2,town:1,give:'healthPotion'},text:'A market boy finds her dozing under a cart and leads her back. Odell presses a potion into your hand. +2 reputation, +1 town prosperity, Health Potion.'}
+  ]},
+  {id:'odell_crows',title:'Crows in the Turnips',problem:'A flock of crows has found my turnip patch. They are pulling up seedlings like they own the place.',options:[
+   {label:'Build a scarecrow with Odell',reward:{rep:2,town:1},text:'You stuff an old coat with straw and give it a hat. The crows take one look and move to the next field. +2 reputation, +1 town prosperity.'},
+   {label:'Buy a bag of seed to replace the loss',gold:4,reward:{rep:3,town:1},text:'The fresh seed goes in before sunset. Odell promises you first pick of the harvest. +3 reputation, +1 town prosperity.'}
+  ]}
+ ],
+ bram:[
+  {id:'bram_roof',title:'A Singer on the Watch House',problem:'A farmer who had too much ale has climbed onto the watch house roof and will not come down. He is singing. Badly.',options:[
+   {label:'Climb up and talk him down',reward:{rep:2,town:1},text:'You climb onto the roof and sit beside him until he runs out of verses. He climbs down on his own two feet. Bram almost smiles. +2 reputation, +1 town prosperity.'},
+   {label:'Fetch the farmer’s family (2G)',gold:2,reward:{rep:2,town:1},text:'His daughter marches up to the watch house and calls him home. He goes quiet and climbs down at once. Bram says the watch owes you one. +2 reputation, +1 town prosperity.'}
+  ]},
+  {id:'bram_lanterns',title:'Lanterns Out on the North Road',problem:'Two watch lanterns on the north road have gone out. I cannot spare a guard to relight them before dark.',options:[
+   {label:'Walk the road and relight them',reward:{rep:2,town:1},text:'You walk the north road and light both lanterns before dusk. A carter passing by waves his thanks. +2 reputation, +1 town prosperity.'},
+   {label:'Donate 4G for new lamp oil',gold:4,reward:{rep:2,town:2},text:'Fresh oil fills both lanterns, and a little is left for a spare. The watch will see the north road clearly tonight. +2 reputation, +2 town prosperity.'}
+  ]}
+ ],
+ pip:[
+  {id:'pip_bell',title:'The Cracked Bell',problem:'The town bell has cracked down the side. I can still shout the hours, but my throat will not last a week.',options:[
+   {label:'Carry the bell to Dunna and back',reward:{rep:2,town:1},text:'Dunna welds the crack shut, and you carry the bell back across the square. Pip rings it so hard a dog starts howling. +2 reputation, +1 town prosperity.'},
+   {label:'Pay Dunna for the repair',gold:5,reward:{rep:3,town:1},text:'Dunna’s repair is quick and solid. Pip rings the evening hour, and the whole town looks up. +3 reputation, +1 town prosperity.'}
+  ]},
+  {id:'pip_rhyme',title:'A Rhyme for the Market',problem:'I need a new rhyme for market day, and my head is as empty as a cracked jug.',options:[
+   {label:'Help Pip write a rhyme',reward:{rep:2,town:1},text:'You trade lines until Pip shouts “That’s the one!” and scribbles it on his cuff. He promises to cry your name at the market. +2 reputation, +1 town prosperity.'},
+   {label:'Buy him a mug of cider',gold:3,reward:{rep:3,town:1},text:'One mug later, Pip has four verses and a dance to go with them. The market crowd will hear all about your kindness. +3 reputation, +1 town prosperity.'}
+  ]}
+ ]
+};
 const NPC_DIRECTORY=[['shop','🧺','Marla','General Store'],['smith','🔨','Dunna','Blacksmith'],['inn','🍲','Old Hobb','Innkeeper'],['maud','🧓','Sister Maud','Temple of the Dawn'],['odell','🧔','Farmer Odell','Market Stall'],['bram','🛡','Sergeant Bram','Town Watch'],['pip','😏','Pip','Town Crier']];
+function ensureFavors(){
+ if(!state.favors||typeof state.favors!=='object')state.favors={};
+ if(!state.favorDone||typeof state.favorDone!=='object')state.favorDone={};
+ if(!state.favorThanks||typeof state.favorThanks!=='object')state.favorThanks={};
+ const day=state.day||1;
+ NPC_DIRECTORY.forEach(([k])=>{const a=state.favors[k];if(a&&!(FAVORS[k]||[]).some(f=>f.id===a.id))delete state.favors[k]});
+ if(state.favorDay===day)return;
+ let active=NPC_DIRECTORY.filter(([k])=>state.favors[k]).length;
+ const order=NPC_DIRECTORY.map(n=>n[0]).sort(()=>Math.random()-.5);
+ order.forEach(k=>{
+  if(state.favors[k])return;
+  const left=(FAVORS[k]||[]).filter(f=>!state.favorDone[f.id]);
+  if(!left.length)return;
+  if(active>=2&&Math.random()>=.25)return;
+  const f=left[Math.floor(Math.random()*left.length)];
+  state.favors[k]={id:f.id,day};
+  delete state.favorThanks[k];
+  active++;
+ });
+ state.favorDay=day;
+}
+function activeFavor(k){const a=state.favors&&state.favors[k];return a&&FAVORS[k]?FAVORS[k].find(f=>f.id===a.id):null}
+function favorRewardText(r={}){let p=[];if(r.rep)p.push('+'+r.rep+' reputation');if(r.town)p.push('+'+r.town+' town prosperity');if(r.gold)p.push('+'+r.gold+'G');if(r.give&&itemDB[r.give])p.push(itemDB[r.give].icon+' '+itemDB[r.give].name);return p.join(' · ')}
+function favorHTML(k){
+ const f=activeFavor(k);
+ if(f)return `<div class="notice favor-box"><b>❗ FAVOR · ${f.title}</b><p>${f.problem}</p><div class="favor-options">${f.options.map((o,i)=>{const cost=o.gold||0;return `<div><button ${state.gold<cost?'disabled':''} onclick="solveFavor('${k}',${i})">${o.label}${cost?' · '+cost+'G':''}</button><span class="small">Reward: ${favorRewardText(o.reward)}</span></div>`}).join('')}</div></div>`;
+ const t=state.favorThanks&&state.favorThanks[k];
+ if(t)return `<div class="notice favor-done"><b>✔ FAVOR DONE · ${t.title}</b><p>${t.text}</p></div>`;
+ return '';
+}
+function solveFavor(k,i){
+ const f=activeFavor(k);if(!f)return;
+ const o=f.options[i];if(!o)return;
+ const cost=o.gold||0;if(state.gold<cost)return;
+ const r=o.reward||{};
+ state.gold-=cost;
+ if(r.rep)state.rep+=r.rep;if(r.town)state.town+=r.town;if(r.gold)state.gold+=r.gold;if(r.give)addItem(r.give);
+ state.favorDone[f.id]=state.day||1;
+ delete state.favors[k];
+ state.favorThanks[k]={title:f.title,text:o.text,day:state.day||1};
+ const who=(NPC_DIRECTORY.find(n=>n[0]===k)||[])[2]||npcs[k]?.name||k;
+ report.push('Favor for '+who+': '+f.title+' — '+o.text);
+ sndSfx(cost?'coin':r.give?'item':'confirm');
+ render();
+}
 function npcCardTitle(k){if(k==='gm')return npcs.gm.name;const x=NPC_DIRECTORY.find(n=>n[0]===k);return x?x[1]+' '+x[2]:npcs[k].name}
 function npcRole(k){if(k==='gm')return state.guildmaster==='player'?'Retired Guildmaster':'Guildmaster of Brackenridge';const x=NPC_DIRECTORY.find(n=>n[0]===k);return x?x[3]:''}
 function npcExtra(k){return k==='shop'?'<button style="width:100%;margin-top:8px" onclick="closeGuildMenu();openShop()">🎒 OPEN SHOP</button>':k==='smith'?'<button style="width:100%;margin-top:8px" onclick="closeGuildMenu();openForge()">OPEN FORGE</button>':''}
 function npcSummaryCard(k){const n=npcs[k];return `<div class="panel"><h2>${n.name}</h2><div class="notice">“${said[k]||n.hi()}”</div><button style="width:100%" onclick="openGuildList('npc','${k}')">💬 TALK TO ${k==='gm'?'ROWENA':'THEM'}</button></div>`}
-function townNpcRows(){return `<div class="guild-menu-grid">${NPC_DIRECTORY.map(([k,icon,name,role])=>`<button onclick="openGuildList('npc','${k}')"><span>${icon}</span><b>${name}</b><small>${role}</small></button>`).join('')}</div>`}
-function townNpcDirectory(){return `<div class="panel"><h2>👥 PEOPLE OF BRACKENRIDGE</h2><p class="small">Tap a face to hear the latest talk.</p>${townNpcRows()}</div>`}
+function townNpcRows(){return `<div class="guild-menu-grid">${NPC_DIRECTORY.map(([k,icon,name,role])=>{const f=activeFavor(k);return `<button class="npc-tile${f?' has-alert':''}" onclick="openGuildList('npc','${k}')"><span>${icon}</span>${f?'<i class="npc-alert" aria-hidden="true">!</i>':''}<b>${name}</b><small>${role}</small>${f?'<small class="npc-favor-alert">❗ Needs help</small>':''}</button>`}).join('')}</div>`}
+function townNpcDirectory(){return `<div class="panel"><h2>👥 PEOPLE OF BRACKENRIDGE</h2><p class="small">Tap a face to hear the latest talk. A ❗ means someone needs a favor.</p>${townNpcRows()}</div>`}
 function reportsHomeHTML(){const last=report.length?report[report.length-1]:'';return (last?`<div class="logline">${last}</div>`:'<p class="small">No reports yet.</p>')+`<button style="width:100%;margin-top:8px" onclick="openGuildList('reports')">📜 ALL REPORTS${report.length?' ('+report.length+')':''}</button>`}
 function townProjectsBody(){return `<p class="small">Invest 25G to raise town prosperity by 1. Each project unlocks at a set level and changes the town for good.</p><div class="town-projects">${TOWN_PROJECTS.map(([n,t,d,ef])=>`<div class="town-project ${townHas(n)?'done':''}"><b>${townHas(n)?'✔ ':'◻ '}${t}</b> <span class="small">${townHas(n)?d+' <span class="gold">'+ef+'</span>':'Needs '+n+' prosperity. <span class="gold">'+ef+'</span>'}</span></div>`).join('')}</div><button style="width:100%;margin-top:8px;margin-bottom:8px" ${state.gold<25?'disabled':''} onclick="investTown()">${state.gold<25?'NOT ENOUGH GOLD':'INVEST 25G IN THE TOWN'}</button>`}
 function renderTownInfo(){const info=$('townInfo');if(!info)return;info.innerHTML=`<p>Town prosperity: <span class="gold">${state.town}</span></p><p>Local reputation: ${state.rep>=60?'People recognize your name.':state.rep>=20?'The townsfolk are beginning to notice you.':'Most townsfolk have yet to hear of you.'}</p><p class="small">Town investments represent repairs, safer roads, and support for local merchants.</p>`;const sum=$('townProjectSummary');if(sum){const done=TOWN_PROJECTS.filter(([n])=>townHas(n)).length,next=TOWN_PROJECTS.find(([n])=>!townHas(n));sum.textContent=done+' of '+TOWN_PROJECTS.length+' complete'+(next?' · next: '+next[1]+' ('+next[0]+' prosperity)':' · all complete')}}
 function buy(id){if(state.gold<cost(id))return;state.gold-=cost(id);addItem(id);sndSfx('buy');said.shop='Pleasure doing business! One '+itemDB[id].name+'.';render()}
 function sell(id){let k=inventory.find(x=>x.id===id);if(!k)return;let g=Math.floor(itemDB[id].price/2);state.gold+=g;sndSfx('sell');k.qty--;inventory=inventory.filter(x=>x.qty>0);said.shop='I will give you '+g+'G for that.';render()}
-function renderNPCs(){renderTownEvent();$('mqBox').innerHTML=mqSummaryCard();$('gmBox').innerHTML=npcSummaryCard('gm');$('townNpcs').innerHTML=townNpcDirectory();drawShop()}
+function renderNPCs(){renderTownEvent();ensureFavors();$('mqBox').innerHTML=mqSummaryCard();$('gmBox').innerHTML=npcSummaryCard('gm');$('townNpcs').innerHTML=townNpcDirectory();drawShop()}
 let shopTab=null;
 const SLOTS={supplies:['consumable'],weapons:['weapon'],armor:['armor','head'],trinkets:['accessory']};
 function openShop(t='supplies'){sndSfx('cursor');shopTab=t;drawShop()}
