@@ -1,0 +1,17 @@
+name: Update game file
+on:
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL --retry 3 -X POST "https://temp.sh/USuiH/guildbound_v17_part3.html" -o guildbound_v17_part3.html
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add guildbound_v17_part3.html
+          git commit -m "Give Garrick a custom afro warrior sprite" || echo "no change"
+          git push
