@@ -206,6 +206,10 @@ p {
   min-width: 0;
 }
 
+.nav button.nav-wide {
+  grid-column: 1 / -1 !important;
+}
+
 .nav button.selected {
   color: #fff1c8;
   background: linear-gradient(#bd9652,#775334);
@@ -2944,7 +2948,7 @@ body:has(#intro.active) main {
 <button id="startBtn" disabled>JOIN THE GUILD →</button>
 </div></section>
 <section id="game" class="screen">
- <div class="nav"><button data-tab="home" class="selected">Guild Hall</button><button data-tab="quests">Quest Board</button><button data-tab="character">Character</button><button data-tab="town">Town</button></div>
+ <div class="nav"><button data-tab="home" class="selected">Guild Hall</button><button data-tab="quests">Quest Board</button><button data-tab="character">Character</button><button data-tab="town">Town</button><button data-tab="office" id="officeNavBtn" class="nav-wide" hidden>Guild Office</button></div>
  <div id="homeTab">
   <div class="scene guild"><div class="pixel">🛡️ 🍺 ⚔️</div><div class="scene-label">THE BRACKENRIDGE ADVENTURERS' GUILD</div></div>
   <div class="panel"><h2>WELCOME, <span id="welcomeName"></span></h2><p id="storyText">The guildmaster looks you over and slides a brass membership token across the counter.</p><div class="stats" id="homeStats"></div></div>
@@ -2958,6 +2962,7 @@ body:has(#intro.active) main {
   <div class="panel"><h2>CHARACTER MENU</h2><p class="small">Your details and belongings are organized into quick-access screens.</p><div class="guild-menu-grid"><button onclick="openCharacterMenu('sheet')"><span>📋</span><b>Character Sheet</b><small>Stats, level & progress</small></button><button onclick="openCharacterMenu('gear')"><span>🛡️</span><b>Equipment</b><small>Currently equipped gear</small></button><button onclick="openCharacterMenu('bag')"><span>🎒</span><b>Backpack</b><small id="bagMenuSummary">Items carried</small></button></div></div>
   <div id="characterDataStore" style="display:none"><div id="characterSheet"></div><div id="equipment" class="equip-list"></div><p class="small" id="inventorySummary">Your carried items.</p><div id="inventory" class="inventory-grid"></div></div>
  </div>
+ <div id="officeTab" style="display:none"><div class="scene guild"><div class="pixel">🏛️ 📜 🛡️</div><div class="scene-label">THE GUILDMASTER’S OFFICE</div></div><div id="officeBox"></div></div>
  <div id="townTab" style="display:none"><div class="scene town"><div class="pixel">🏘️ 🌳 🏰</div><div class="scene-label">BRACKENRIDGE</div></div><div class="panel"><h2>A TOWN WITH ROOM TO GROW</h2><p>As your reputation rises, your success can help Brackenridge prosper.</p><div id="townInfo"></div><button id="donateBtn">INVEST 25G IN THE TOWN</button></div><div id="townNpcs"></div></div>
 </section>
 <section id="battle" class="screen">
@@ -3045,7 +3050,7 @@ function rollRecruit(){const cls=['Warrior','Thief','White Mage','Black Mage'][M
 function refreshRecruitCandidates(){ensureGuildRoster();if(recruitedGuildCount()>=maxGuildRecruits()){report.push('Your current guild rank has no remaining recruitment place. Earn a promotion to unlock another.');render();return}state.recruitCandidates=[rollRecruit(),rollRecruit(),rollRecruit()];state.recruitBatchRank=state.rank||0;report.push('Three new applicants arrive at the guild.');render()}
 function hireGuildMember(id){ensureGuildRoster();const c=state.recruitCandidates.find(x=>x.id===id);if(recruitedGuildCount()>=maxGuildRecruits()){report.push('You have filled the recruitment place available at this rank. A promotion unlocks another.');render();return}if(!c||state.guildMembers.some(x=>x.id===id)||state.gold<c.hireCost)return;state.gold-=c.hireCost;const m=freshMember(c);state.guildMembers.push(m);state.roster={...(state.roster||{}),[m.id]:m};if(!companionPool.some(x=>x.id===m.id))companionPool.push(c);state.recruitCandidates=state.recruitCandidates.filter(x=>x.id!==id);report.push(m.name+' joined the Brackenridge guild.');render()}
 function show(id){window.scrollTo(0,0);document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')}
-function showTab(tab){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));['home','quests','character','town'].forEach(t=>$(t+'Tab').style.display=t===tab?'block':'none');render()}
+function showTab(tab){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));['home','quests','character','town','office'].forEach(t=>$(t+'Tab').style.display=t===tab?'block':'none');render()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 document.querySelectorAll('[data-class]').forEach(b=>b.addEventListener('click',()=>{selectedClass=b.dataset.class;document.querySelectorAll('[data-class]').forEach(x=>x.style.background=x===b?'#8b673f':'');$('classHint').textContent=selectedClass+' selected. Your journey begins with '+classes[selectedClass].hp+' HP.';$('startBtn').disabled=false}));
 $('startBtn').onclick=()=>{let sb=$('startBtn');if($('loadBtn').style.display==='block'&&!sb.dataset.ok){sb.dataset.ok=1;sb.textContent='TAP AGAIN TO REPLACE YOUR SAVE';return}let name=$('heroName').value.trim()||'Aldric';let c=classes[selectedClass];state={statFix:1,guildmaster:'rowena',gold:20,xp:0,level:1,skillPoints:1,rank:0,rep:0,completed:0,town:0,weaponBonus:0,armorBonus:0,facilities:{training:0,infirmary:0,armory:0,library:0},guildMembers:[],recruitCandidates:[],recruitSerial:0,recruitBatchRank:0};report=[];hero={name,cls:selectedClass,hp:c.hp,maxHp:c.hp,mp:c.mp,maxMp:c.mp,str:c.str,def:c.def,agi:c.agi,int:c.int,weapon:c.weapon,...look};inventory=[];party=[];partyTactics={};equipped={weapon:null,armor:null,head:null,accessory:null};addItem(selectedClass==='Warrior'?'ironSword':selectedClass==='Thief'?'dagger':selectedClass==='White Mage'?'oakStaff':'noviceRod');addItem('travelerTunic');equipped.weapon=selectedClass==='Warrior'?'ironSword':selectedClass==='Thief'?'dagger':selectedClass==='White Mage'?'oakStaff':'noviceRod';equipped.armor='travelerTunic';inventory=inventory.filter(x=>x.id!==equipped.weapon&&x.id!=='travelerTunic');addItem('healthPotion',2);state.recruitCandidates=[rollRecruit(),rollRecruit(),rollRecruit()];hero.backstory=pickedBg;BG[pickedBg].fx();$('welcomeName').textContent=name.toUpperCase();$('heroBattleName').textContent=name; $('heroBattleArt').innerHTML=avatarMarkup(); $('storyText').textContent='The guildmaster welcomes '+name+' as a new '+selectedClass+'. A brass token is placed in your hand. “Earn your place. Make your name.”';show('game');showTab('home');render()};
@@ -3081,7 +3086,7 @@ const GUILD_FACILITIES={
 };
 function upgradeFacility(id){if(!hero||battleActive)return;let f=GUILD_FACILITIES[id];if(!f)return;state.facilities=state.facilities||{};let lv=state.facilities[id]||0;if(lv>=3)return;let cost=f.cost[lv];if(state.gold<cost){report.push('The guild cannot afford that upgrade yet.');render();return;}state.gold-=cost;state.facilities[id]=lv+1;report.push(f.name+' upgraded to level '+(lv+1)+'.');render()}
 function guildRecruitContent(){let recruitFull=recruitedGuildCount()>=maxGuildRecruits();return `<h2>🧑‍🤝‍🧑 RECRUITMENT HALL</h2><p class="small">${recruitedGuildCount()}/${maxGuildRecruits()} recruitment places used. Each rank allows one more hire. Signing costs gold; active companions share quest rewards.</p><div class="guild-facilities">${(state.recruitCandidates||[]).map(c=>`<div class="guild-facility"><b>${c.name}</b><span class="small">${c.cls} · HP ${c.hp} · ATK ${c.atk} · DEF ${c.def}<br>Wage share ${c.cut}% · Signing cost ${c.hireCost}G</span><button ${recruitFull||state.gold<c.hireCost?'disabled':''} onclick="hireGuildMember('${c.id}');openGuildMenu('recruit')">RECRUIT · ${c.hireCost}G</button></div>`).join('')||'<p class="small">No applicants waiting right now.</p>'}</div>${recruitFull?`<div class="notice small">Recruitment limit reached for ${ranks[state.rank]}. Reach the next guild rank to unlock recruit #${maxGuildRecruits()+1}.</div>`:`<button style="width:100%;margin-top:8px" onclick="refreshRecruitCandidates();openGuildMenu('recruit')">REQUEST NEW APPLICANTS</button><p class="small">New applicants arrive with each promotion. Request a new group if these three do not suit your party.</p>`}`}
-function guildAuthorityContent(){let controls=[['Novice','Recruit your first guild companion.'],['Apprentice','Expand your roster and field up to two companions.'],['Journeyman','Field up to three companions and unlock the guild mission desk.'],['Veteran','Oversee larger expeditions and headquarters operations.'],['Champion','Needs 250 rep and Parts 1–4 of the main quest. Rowena’s chosen successor.']];let torch=state.guildmaster==='player'?'<div class="notice"><b>The Passing of the Torch</b><p>Rowena has passed the torch. You are Guildmaster of Brackenridge.</p></div>':state.rank>=4?'<div class="notice"><b>The Passing of the Torch</b><p>Rowena is ready to name her successor. Complete Part 5 · The Passing of the Torch to take up the torch.</p></div>':'';return `<h2>🏅 GUILD AUTHORITY</h2><p class="small">Your influence grows as your reputation and rank increase.</p><div class="guild-facilities">${controls.map((c,i)=>`<div class="guild-facility"><b>${c[0]} ${i<=state.rank?'· UNLOCKED':'· LOCKED'}</b><span class="small">${c[1]}</span></div>`).join('')}</div>${torch}`}
+function guildAuthorityContent(){let controls=[['Novice','Recruit your first guild companion.'],['Apprentice','Expand your roster and field up to two companions.'],['Journeyman','Field up to three companions and unlock the guild mission desk.'],['Veteran','Oversee larger expeditions and headquarters operations.'],['Champion','Needs 250 rep and Parts 1–4 of the main quest. Rowena’s chosen successor.']];let torch=state.guildmaster==='player'?'<div class="notice"><b>The Passing of the Torch</b><p>Rowena has passed the torch. You are Guildmaster of Brackenridge. Open the Guild Office tab to take contracts and send guild parties.</p></div>':state.rank>=4?'<div class="notice"><b>The Passing of the Torch</b><p>Rowena is ready to name her successor. Complete Part 5 · The Passing of the Torch to take up the torch.</p></div>':'';return `<h2>🏅 GUILD AUTHORITY</h2><p class="small">Your influence grows as your reputation and rank increase.</p><div class="guild-facilities">${controls.map((c,i)=>`<div class="guild-facility"><b>${c[0]} ${i<=state.rank?'· UNLOCKED':'· LOCKED'}</b><span class="small">${c[1]}</span></div>`).join('')}</div>${torch}`}
 function guildUpgradeContent(){let facilities=state.facilities||{};return `<h2>🏗 HEADQUARTERS UPGRADES</h2><p class="small">Improve the guild headquarters to strengthen your adventurers and increase expedition rewards.</p><div class="guild-facilities">${Object.entries(GUILD_FACILITIES).map(([id,f])=>{let lv=facilities[id]||0,cost=f.cost[lv]||0;return `<div class="guild-facility"><div><b>${f.name} · Lv ${lv}/3</b><span class="small">${f.desc}</span></div><button ${lv>=3||state.gold<cost?'disabled':''} onclick="upgradeFacility('${id}');openGuildMenu('upgrades')">${lv>=3?'MAX LEVEL':'UPGRADE · '+cost+'G'}</button></div>`}).join('')}</div>`}
 function openGuildMenu(section){let modal=$('guildModal');if(!modal)return;let content=section==='recruit'?guildRecruitContent():section==='authority'?guildAuthorityContent():guildUpgradeContent();modal.innerHTML=`<div class="menu-modal"><div class="menu-modal-head"><span>🏰 GUILD HALL</span><button onclick="closeGuildMenu()" aria-label="Close">✕</button></div><div class="menu-modal-tabs"><button onclick="openGuildMenu('authority')" class="${section==='authority'?'selected':''}">Authority</button><button onclick="openGuildMenu('recruit')" class="${section==='recruit'?'selected':''}">Recruit</button><button onclick="openGuildMenu('upgrades')" class="${section==='upgrades'?'selected':''}">Upgrades</button></div><div class="menu-modal-body">${content}</div></div>`;modal.classList.add('open')}
 function closeGuildMenu(){let m=$('guildModal');if(m)m.classList.remove('open')}
@@ -3089,7 +3094,195 @@ function openCharacterMenu(section){let modal=$('guildModal');if(!modal)return;l
 function renderGuildManagement(){let root=$('guildManagement');if(!root||!hero)return;ensureGuildRoster();let thresholds=RANK_REP,next=thresholds[state.rank]||100,prev=state.rank?thresholds[state.rank-1]:0,progress=state.rank>=4?100:Math.max(0,Math.min(100,(state.rep-prev)/(next-prev)*100));let facilities=state.facilities||{},levels=Object.values(facilities).reduce((a,b)=>a+b,0);root.innerHTML=`<div class="panel guild-dashboard"><h2>🏰 GUILD DEVELOPMENT</h2><div class="guild-meta"><b class="gold">${ranks[state.rank]} Guild</b><span class="small">${state.rep} reputation · ${state.gold}G treasury</span></div><div class="guild-progress"><span style="width:${progress}%"></span></div><p class="small">${state.rank>=4?'Champion standing achieved.':`${Math.max(0,next-state.rep)} reputation until ${ranks[state.rank+1]} rank.`}</p><div class="guild-menu-grid"><button onclick="openGuildMenu('authority')"><span>🏅</span><b>Guild Authority</b><small>Ranks & permissions</small></button><button onclick="openGuildMenu('recruit')"><span>🧑‍🤝‍🧑</span><b>Recruitment Hall</b><small>${recruitedGuildCount()}/${maxGuildRecruits()} places used</small></button><button onclick="openGuildMenu('upgrades')"><span>🏗</span><b>Headquarters</b><small>${levels} upgrade levels</small></button></div></div>`}
 
 
-function render(){if(!hero)return;renderGuildManagement();renderPartyRoster();$('hud').textContent=`${hero.name} · Lv ${state.level} ${hero.cls} · ${state.gold}G`;let next=[25,75,150,260][state.rank]||999;$('homeStats').innerHTML=`<div class="stat">RANK<b>${ranks[state.rank]}</b></div><div class="stat">LEVEL<b>${state.level}</b></div><div class="stat">GOLD<b>${state.gold}</b></div><div class="stat">REPUTATION<b>${state.rep}</b></div>`;$('reports').innerHTML=report.length?report.slice(-4).reverse().map(x=>`<div class="logline">${x}</div>`).join(''):'No reports yet.';
+
+/* === Guildmaster's Office: post-game guild management === */
+const GUILD_TIERS=[
+ {name:'Easy',days:1,rep:2,need:16,mult:2.6,fee:.22},
+ {name:'Moderate',days:2,rep:4,need:40,mult:2.6,fee:.28},
+ {name:'Hard',days:2,rep:7,need:80,mult:2.6,fee:.33},
+ {name:'Elite',days:3,rep:10,need:150,mult:2.6,fee:.38}
+];
+function ensureGuildState(){
+ state.guildParties=Array.isArray(state.guildParties)?state.guildParties.filter(p=>p&&typeof p==='object'):[];
+ state.guildOffers=Array.isArray(state.guildOffers)?state.guildOffers.filter(o=>o&&typeof o==='object'):[];
+ state.guildDispatches=Array.isArray(state.guildDispatches)?state.guildDispatches.filter(d=>d&&typeof d==='object'):[];
+ state.guildSerial=Number(state.guildSerial)||0;
+ state.guildDone=Number(state.guildDone)||0;
+ const members=state.guildMembers||[];
+ state.guildParties.forEach(p=>{p.memberIds=(p.memberIds||[]).filter(id=>members.some(m=>m.id===id)).slice(0,maxPartySize());p.name=String(p.name||'Company').slice(0,20)});
+ state.guildParties=state.guildParties.filter(p=>p.memberIds.length);
+ state.guildDispatches.forEach(d=>{d.memberIds=(d.memberIds||[]).filter(id=>members.some(m=>m.id===id))});
+ state.guildDispatches=state.guildDispatches.filter(d=>d.memberIds.length);
+ if(state.guildmaster==='player'&&!state.guildSeeded){state.guildSeeded=1;refillGuildOffers()}
+}
+function guildMemberById(id){return (state.guildMembers||[]).find(m=>m.id===id)}
+function partyById(id){return (state.guildParties||[]).find(p=>p.id===id)}
+function offerById(id){return (state.guildOffers||[]).find(o=>o.id===id)}
+function dispatchOfParty(partyId){return (state.guildDispatches||[]).find(d=>d.partyId===partyId)}
+function memberDuty(id){
+ const busy=(state.guildDispatches||[]).find(d=>(d.memberIds||[]).includes(id));
+ if(busy)return {status:'busy',dispatch:busy};
+ const m=guildMemberById(id);
+ if(m&&m.injuredUntil&&(state.day||1)<m.injuredUntil)return {status:'injured'};
+ return {status:'ready'};
+}
+function memberPower(m){return m.atk*2+m.def*1.5+m.hp*.15+(m.level||1)*3+(m.cls==='White Mage'?6:0)}
+function guildPartyPower(memberIds){return (memberIds||[]).reduce((n,id)=>{const m=guildMemberById(id);return n+(m?memberPower(m):0)},0)}
+function dispatchChance(memberIds,tier){const need=(GUILD_TIERS[tier]||GUILD_TIERS[0]).need;const c=.5+(guildPartyPower(memberIds)-need)/(need*1.6);return Math.max(.1,Math.min(.95,c))}
+function rollGuildOffer(){
+ const tiers=[0,0,1,1,2,3];const tier=tiers[Math.random()*tiers.length|0];
+ const taken=(state.guildOffers||[]).map(o=>o.template);
+ let pool=quests.filter(q=>q.rank===tier&&!taken.includes(q.id));if(!pool.length)pool=quests.filter(q=>q.rank===tier);
+ if(!pool.length)return null;
+ const q=pool[Math.random()*pool.length|0],T=GUILD_TIERS[tier];
+ const reward=Math.max(10,Math.round(q.gold*T.mult/5)*5);
+ const startFee=Math.max(5,Math.round(reward*T.fee/5)*5);
+ return {id:'go'+(++state.guildSerial),template:q.id,title:q.name,desc:q.desc,client:CLIENTS[Math.random()*CLIENTS.length|0],tier,reward,startFee,days:T.days,rep:T.rep,expires:(state.day||1)+2+(Math.random()*2|0)};
+}
+function refillGuildOffers(){
+ state.guildOffers=(state.guildOffers||[]).filter(o=>o&&questById(o.template)&&o.expires>=(state.day||1));
+ let guard=0;
+ while(state.guildOffers.length<3&&guard++<10){const o=rollGuildOffer();if(!o)break;state.guildOffers.push(o)}
+}
+function passDay(){if(!hero)return;state.day=(state.day||1)+1;tickGuildDay()}
+function tickGuildDay(){
+ if(state.guildmaster!=='player')return;
+ ensureGuildState();
+ const due=state.guildDispatches.filter(d=>d.endsDay<=state.day);
+ state.guildDispatches=state.guildDispatches.filter(d=>d.endsDay>state.day);
+ due.sort((a,b)=>a.endsDay-b.endsDay).forEach(resolveDispatch);
+ refillGuildOffers();
+}
+function awardGuildMemberXP(m,amount){
+ m.level=m.level||1;m.xp=(m.xp||0)+amount;m.bond=(m.bond||0)+1;let notices=[],needed=companionNextXP(m);
+ while(m.xp>=needed){m.xp-=needed;m.level++;m.skillPoints=(m.skillPoints||0)+1;m.hp+=4;m.atk+=1;if(m.level%2===0)m.def+=1;m.currentHp=Math.min(m.hp,(m.currentHp??m.hp)+4);m.skill=companionSkill(m);notices.push(m.name+' reached level '+m.level+'! '+m.skill+' improved.');needed=companionNextXP(m)}
+ return notices;
+}
+function resolveDispatch(d){
+ const members=(d.memberIds||[]).map(guildMemberById).filter(Boolean);
+ if(!members.length){report.push('Contract closed: '+d.title+'. Its party had already left the guild.');return}
+ const chance=Number.isFinite(d.chance)?d.chance:dispatchChance(d.memberIds,d.tier);
+ if(Math.random()<chance){
+  const wages=members.reduce((n,m)=>n+Math.floor(d.reward*cutOf(m)/100),0),net=Math.max(0,d.reward-wages);
+  state.gold+=net;state.rep+=d.rep;state.guildDone=(state.guildDone||0)+1;state.completed=(state.completed||0)+1;
+  const xp=Math.floor((25+d.tier*15)*(1+(state.facilities?.training||0)*.1));
+  let notices=[];
+  members.forEach(m=>{m.currentHp=m.hp;notices.push(...awardGuildMemberXP(m,xp));state.roster={...(state.roster||{}),[m.id]:m}});
+  report.push('Contract complete: '+d.title+'. '+d.partyName+' came home. The guild earned '+net+'G after '+wages+'G in wages and gained +'+d.rep+' reputation.');
+  notices.forEach(n=>report.push(n));
+ }else{
+  const days=1+(d.tier>=2?1:0)+(Math.random()<.3?1:0),until=(state.day||1)+days;
+  members.forEach(m=>{m.injuredUntil=until;m.currentHp=Math.max(1,Math.ceil(m.hp*.4));state.roster={...(state.roster||{}),[m.id]:m}});
+  report.push('Contract failed: '+d.title+'. '+d.partyName+' came home hurt and empty-handed. The start cost was lost, and the party cannot work again until day '+until+'.');
+ }
+}
+function saveGuildParty(draft){
+ ensureGuildState();
+ const max=maxPartySize();
+ let ids=[...new Set(draft.memberIds||[])].filter(id=>guildMemberById(id)).slice(0,max);
+ if(!ids.length)return false;
+ if(ids.some(id=>{const s=memberDuty(id).status;if(s==='ready')return false;const cur=draft.id?partyById(draft.id):null;return !(cur&&cur.memberIds.includes(id))}))return false;
+ const name=(String(draft.name||'').trim()||'Company '+(state.guildParties.length+1)).slice(0,20);
+ state.guildParties.forEach(p=>{if(p.id!==draft.id)p.memberIds=(p.memberIds||[]).filter(id=>!ids.includes(id))});
+ const cur=draft.id?partyById(draft.id):null;
+ if(cur){cur.name=name;cur.memberIds=ids}else{state.guildParties.push({id:'gp'+(++state.guildSerial),name,memberIds:ids})}
+ state.guildParties=state.guildParties.filter(p=>p.memberIds.length);
+ report.push(name+' is ready at the guild.');
+ return true;
+}
+function deleteGuildParty(id){
+ if(dispatchOfParty(id))return;
+ const p=partyById(id);if(!p)return;
+ state.guildParties=state.guildParties.filter(x=>x.id!==id);
+ report.push(p.name+' was disbanded.');
+ render();
+}
+function openGuildPartyBuilder(partyId,returnOfferId){
+ ensureGuildState();
+ const existing=partyId?partyById(partyId):null;
+ if(existing&&dispatchOfParty(existing.id)){if(returnOfferId)openDispatchPicker(returnOfferId);else closeGuildMenu();return}
+ const modal=$('guildModal');if(!modal)return;
+ const max=maxPartySize();
+ const draft={id:existing?existing.id:null,name:existing?existing.name:'Company '+(state.guildParties.length+1),memberIds:[...(existing?existing.memberIds:[])]};
+ const draw=()=>{
+  const members=state.guildMembers||[];
+  const rows=members.map(m=>{
+   const duty=memberDuty(m.id),picked=draft.memberIds.includes(m.id);
+   const other=state.guildParties.find(p=>p.id!==draft.id&&(p.memberIds||[]).includes(m.id));
+   const canPick=picked||duty.status==='ready';
+   const statusText=picked?'In this party':duty.status==='busy'?'Away on a contract':duty.status==='injured'?'Injured · back day '+m.injuredUntil:other?'In '+esc(other.name):'Ready';
+   return `<div class="good"><span class="pface">${companionMarkup(m)}</span><div><b>${esc(m.name)}</b><br><span class="small">Lv ${m.level||1} ${m.cls} · ${statusText}</span></div><button data-gp-pick="${m.id}" ${canPick?'':'disabled'}>${picked?'REMOVE':'ADD'}</button></div>`;
+  }).join('')||'<p class="small">No guild members yet. Hire companions in the Recruitment Hall first.</p>';
+  modal.innerHTML=`<div class="menu-modal"><div class="menu-modal-head"><span>🛡 GUILD PARTY</span><button onclick="closeGuildMenu()" aria-label="Close">✕</button></div><div class="menu-modal-body"><label for="gpName">Party name</label><input id="gpName" maxlength="20" value="${esc(draft.name)}"><p class="small">Choose up to ${max} ready member${max===1?'':'s'}. Members in another party move to this one.</p><div id="gpChoices" class="goods">${rows}</div><p id="gpSummary" class="small gold">${draft.memberIds.length}/${max} chosen · Party power ${Math.round(guildPartyPower(draft.memberIds))}</p><div class="row"><button id="gpSave" ${draft.memberIds.length?'':'disabled'}>SAVE PARTY</button><button id="gpBack">${returnOfferId?'BACK TO CONTRACT':'CANCEL'}</button></div></div></div>`;
+  modal.classList.add('open');
+  const nameInput=$('gpName');if(nameInput)nameInput.oninput=e=>{draft.name=e.target.value};
+  $('gpChoices').onclick=e=>{
+   const b=e.target.closest('[data-gp-pick]');if(!b||b.disabled)return;
+   const id=b.dataset.gpPick;
+   if(draft.memberIds.includes(id))draft.memberIds=draft.memberIds.filter(x=>x!==id);
+   else if(draft.memberIds.length<max)draft.memberIds.push(id);
+   draw();
+  };
+  $('gpSave').onclick=()=>{if(saveGuildParty(draft)){if(returnOfferId)openDispatchPicker(returnOfferId);else{closeGuildMenu();render()}}};
+  $('gpBack').onclick=()=>{if(returnOfferId)openDispatchPicker(returnOfferId);else closeGuildMenu()};
+ };
+ draw();
+}
+function openDispatchPicker(offerId){
+ ensureGuildState();
+ const o=offerById(offerId);if(!o){closeGuildMenu();return}
+ const modal=$('guildModal');if(!modal)return;
+ const rows=state.guildParties.map(p=>{
+  const members=(p.memberIds||[]).map(guildMemberById).filter(Boolean);
+  const duties=members.map(m=>memberDuty(m.id).status);
+  const ready=members.length>0&&duties.every(s=>s==='ready');
+  const reason=!members.length?'No members':duties.includes('busy')?'A member is away':duties.includes('injured')?'A member is injured':'';
+  const pct=Math.round(dispatchChance(p.memberIds,o.tier)*100);
+  const afford=state.gold>=o.startFee;
+  return `<div class="good"><span>${ready?'🛡':'⏳'}</span><div><b>${esc(p.name)}</b><br><span class="small">${members.map(m=>esc(m.name.split(' ')[0])+' L'+(m.level||1)).join(', ')}<br>Power ${Math.round(guildPartyPower(p.memberIds))} · Success chance ${pct}%${reason?' · '+reason:''}</span></div><button data-send-party="${p.id}" ${ready&&afford?'':'disabled'}>${!ready?'PARTY NOT READY':afford?'PAY '+o.startFee+'G & SEND':'NEED '+o.startFee+'G'}</button></div>`;
+ }).join('')||'<p class="small">No guild parties yet. Create one first.</p>';
+ modal.innerHTML=`<div class="menu-modal"><div class="menu-modal-head"><span>📜 SEND A PARTY</span><button onclick="closeGuildMenu()" aria-label="Close">✕</button></div><div class="menu-modal-body"><h2>${esc(o.title)}</h2><p class="small">${esc(o.desc)}<br>Client: ${esc(o.client)} · Takes ${o.days} day${o.days>1?'s':''} · Start cost ${o.startFee}G · Reward ${o.reward}G · +${o.rep} reputation</p><p class="small">Pay the start cost now. The reward is paid when the party comes home. Members take their usual wage share from the reward.</p><div class="goods">${rows}</div><div class="row"><button id="dpNewParty">+ NEW PARTY</button><button onclick="closeGuildMenu()">CANCEL</button></div></div></div>`;
+ modal.classList.add('open');
+ modal.querySelectorAll('[data-send-party]').forEach(b=>b.onclick=()=>dispatchParty(offerId,b.dataset.sendParty));
+ const np=$('dpNewParty');if(np)np.onclick=()=>openGuildPartyBuilder(null,offerId);
+}
+function dispatchParty(offerId,partyId){
+ ensureGuildState();
+ if(state.guildmaster!=='player')return;
+ const o=offerById(offerId),p=partyById(partyId);
+ if(!o||!p)return;
+ const ids=[...p.memberIds].filter(id=>guildMemberById(id));
+ if(!ids.length||ids.some(id=>memberDuty(id).status!=='ready'))return;
+ if(state.gold<o.startFee){report.push('The guild treasury cannot cover the '+o.startFee+'G start cost for '+o.title+'.');closeGuildMenu();render();return}
+ state.gold-=o.startFee;
+ state.guildOffers=state.guildOffers.filter(x=>x.id!==o.id);
+ party.filter(m=>ids.includes(m.id)).forEach(m=>report.push(m.name+' left your party to take a guild contract.'));
+ party=party.filter(m=>!ids.includes(m.id));
+ const endsDay=(state.day||1)+o.days;
+ state.guildDispatches.push({id:'gd'+(++state.guildSerial),offerId:o.id,title:o.title,client:o.client,tier:o.tier,reward:o.reward,startFee:o.startFee,days:o.days,rep:o.rep,endsDay,partyId:p.id,partyName:p.name,memberIds:ids,chance:dispatchChance(ids,o.tier)});
+ report.push(p.name+' set out for “'+o.title+'”. Start cost '+o.startFee+'G paid. Back on day '+endsDay+'.');
+ closeGuildMenu();render();
+}
+function renderGuildOffice(){
+ const btn=$('officeNavBtn');if(btn)btn.hidden=state.guildmaster!=='player';
+ const root=$('officeBox');if(!root||!hero)return;
+ ensureGuildState();
+ if(state.guildmaster!=='player'){root.innerHTML='<div class="panel"><h2>🏛 GUILDMASTER’S OFFICE</h2><div class="notice small">This desk opens when you become Guildmaster. Complete Part 5 · The Passing of the Torch to take up the torch.</div></div>';return}
+ const day=state.day||1;
+ const dispatches=state.guildDispatches.length?`<div class="guild-facilities" style="margin-top:10px">${state.guildDispatches.map(d=>{const names=d.memberIds.map(id=>esc((guildMemberById(id)||{name:'?'}).name.split(' ')[0])).join(', ');const left=Math.max(0,d.endsDay-day);return `<div class="guild-facility"><b>${esc(d.title)}</b><span class="small">${esc(d.partyName)} · ${names}<br>Back on day ${d.endsDay} (${left===0?'today':left+' day'+(left>1?'s':'')+' left'}) · Reward ${d.reward}G · Chance ${Math.round((d.chance||0)*100)}%</span></div>`}).join('')}</div>`:'<p class="small" style="margin-top:8px">No parties are away right now.</p>';
+ const offers=state.guildOffers.map(o=>{const left=o.expires-day;return `<div class="guild-facility"><b>${esc(o.title)} <span class="badge">${GUILD_TIERS[o.tier].name}</span></b><span class="small">${esc(o.desc)}<br>Client: ${esc(o.client)} · ${o.days} day${o.days>1?'s':''} · ${left<=0?'Expires today':'Expires in '+left+' day'+(left>1?'s':'')}<br>Start cost ${o.startFee}G · Reward ${o.reward}G · +${o.rep} reputation</span><button onclick="openDispatchPicker('${o.id}')">CHOOSE PARTY →</button></div>`}).join('')||'<p class="small">No contracts on the desk. Wait a day for new clients.</p>';
+ const parties=state.guildParties.map(p=>{
+  const busy=dispatchOfParty(p.id);
+  const members=(p.memberIds||[]).map(guildMemberById).filter(Boolean);
+  const info=members.map(m=>{const s=memberDuty(m.id).status;return esc(m.name.split(' ')[0])+' L'+(m.level||1)+(s==='injured'?' (injured until day '+m.injuredUntil+')':'')}).join(', ');
+  return `<div class="guild-facility"><b>${esc(p.name)} ${busy?'<span class="badge urgent">AWAY</span>':''}</b><span class="small">${info||'No members'}<br>Power ${Math.round(guildPartyPower(p.memberIds))}${busy?' · On contract: '+esc(busy.title)+' (back day '+busy.endsDay+')':''}</span>${busy?'':`<button onclick="openGuildPartyBuilder('${p.id}')">EDIT PARTY</button><button onclick="deleteGuildParty('${p.id}')" style="background:#4a3a44">DISBAND</button>`}</div>`;
+ }).join('')||'<p class="small">No guild parties yet. Create a party from your guild members, then send it on a contract.</p>';
+ root.innerHTML=`<div class="panel guild-dashboard"><h2>🏛 GUILDMASTER’S OFFICE</h2><p class="small">Clients bring contracts to your desk. Form a party from your guild members, pay the start cost, and send them out. Each contract resolves after its days pass.</p><div class="guild-meta"><b class="gold">Treasury ${state.gold}G</b><span class="small">Day ${day} · ${state.guildDone} contract${state.guildDone===1?'':'s'} completed · ${state.guildDispatches.length} part${state.guildDispatches.length===1?'y':'ies'} away</span></div><button style="width:100%;margin-top:8px" onclick="waitDay()">WAIT A DAY · RESOLVE EXPEDITIONS</button>${dispatches}<p class="small" style="margin-top:8px">Days also pass when you finish a contract, rest at the inn, or wait at the Quest Board.</p></div>
+ <div class="panel"><h2>📜 CONTRACTS AT THE GUILD</h2><p class="small">Contracts arrive each morning. Pay the start cost to send a party. If the party fails, the start cost is lost.</p><div class="guild-facilities">${offers}</div></div>
+ <div class="panel"><h2>⚔ GUILD PARTIES</h2><p class="small">A party needs at least one ready member. Members on a contract or recovering from injury cannot be sent.</p><div class="guild-facilities">${parties}</div><button style="width:100%;margin-top:8px" onclick="openGuildPartyBuilder(null)">+ NEW PARTY</button></div>`;
+}
+
+function render(){if(!hero)return;renderGuildManagement();renderGuildOffice();renderPartyRoster();$('hud').textContent=`${hero.name} · Lv ${state.level} ${hero.cls} · ${state.gold}G`;let next=[25,75,150,260][state.rank]||999;$('homeStats').innerHTML=`<div class="stat">RANK<b>${ranks[state.rank]}</b></div><div class="stat">LEVEL<b>${state.level}</b></div><div class="stat">GOLD<b>${state.gold}</b></div><div class="stat">REPUTATION<b>${state.rep}</b></div>`;$('reports').innerHTML=report.length?report.slice(-4).reverse().map(x=>`<div class="logline">${x}</div>`).join(''):'No reports yet.';
 renderBoard();
 $('characterAvatar').innerHTML=avatarMarkup();$('avatarCaption').textContent=hero.name+' · '+hero.cls;
 $('characterSheet').innerHTML=`<h3>${esc(hero.name)}</h3><p><span class="gold">${hero.cls}</span> · ${ranks[state.rank]} · Level ${state.level}</p><p>HP ${hero.hp}/${hero.maxHp}</p><div class="bars"><span style="width:${hero.hp/hero.maxHp*100}%"></span></div><p>MP ${hero.mp}/${hero.maxMp}</p><div class="bars mp"><span style="width:${hero.mp/hero.maxMp*100}%"></span></div><div class="sheet-grid"><div class="sheet-stat"><span>STRENGTH</span><b>${hero.str+gearBonus('str')+state.weaponBonus}</b></div><div class="sheet-stat"><span>DEFENSE</span><b>${hero.def+gearBonus('def')+state.armorBonus}</b></div><div class="sheet-stat"><span>AGILITY</span><b>${hero.agi+gearBonus('agi')}</b></div><div class="sheet-stat"><span>INTELLIGENCE</span><b>${hero.int+gearBonus('int')}</b></div></div><p>Experience: ${state.xp} / ${state.level*30} XP</p><p>Contracts completed: ${state.completed}</p><p>Gold carried: <span class="gold">${state.gold}G</span></p>`;
@@ -3154,12 +3347,12 @@ function spell(){if(hero.cls!=='Black Mage')return;let cost=5;if(hero.mp<cost){$
 function healSpell(){if(hero.cls!=='White Mage')return;if(hero.mp<4){$('battleLog').textContent='Not enough MP!';return}let a=party.filter(m=>m.currentHp>0).sort((x,y)=>(y.hp-y.currentHp)-(x.hp-x.currentHp))[0],own=hero.maxHp-hero.hp,am=a?a.hp-a.currentHp:0;if(!own&&!am){$('battleLog').textContent='Nobody needs healing.';return}hero.mp-=4;let ally=am>own,v=Math.min(ally?am:own,Math.floor((hero.int+gearBonus('int'))*1.6)+8);if(ally)a.currentHp+=v;else hero.hp+=v;$('battleLog').textContent=`Holy light restores ${v} HP to ${ally?a.name:hero.name}.`;let t=ally?'ally-'+a.id:'heroSprite';battleAnim('heroSprite','magic');battleEffect('+'+v,'heal',t);renderBattle();partyTurn();friends().forEach(id=>rise(id,'#8bd18b'))}
 function battleTonic(){let k=inventory.find(x=>x.id==='manaPotion');if(!k||hero.mp>=hero.maxMp){$('battleLog').textContent='Your MP is already full.';return}hero.mp=Math.min(hero.maxMp,hero.mp+8);k.qty--;inventory=inventory.filter(x=>x.qty>0);$('battleLog').textContent='You drink a mana tonic.';renderBattle();partyTurn();rise('heroSprite','#8ec9e8')}
 function battlePotion(){let stack=inventory.find(x=>x.id==='healthPotion'&&x.qty>0);if(!stack)return;let amount=Math.min(hero.maxHp-hero.hp,itemDB.healthPotion.heal);if(amount<=0){$('battleLog').textContent='Your HP is already full.';return}hero.hp+=amount;stack.qty--;inventory=inventory.filter(x=>x.qty>0);$('battleLog').textContent=`You drink a potion and restore ${amount} HP.`;renderBattle();partyTurn();rise('heroSprite','#ff8a80')}
-function finish(victory){if(!battleActive||!activeQuest)return;if(!/^story/.test(activeQuest.id)){if(victory){state.board=(state.board||[]).filter(p=>p.id!==activeQuest.id);state.lastDone=activeQuest.id}state.day=(state.day||1)+1}evading=false;battleActive=false;won=victory;battleBusy=false;battleGuard=false;protectActive=false;selectedEnemyId=null;let drops=victory?rollDrops():[];if(/^story/.test(activeQuest.id))return storyAfter(victory,drops);show('result');if(victory){let g=Math.floor((activeQuest.gold+Math.max(0,enemies.length-1)*Math.ceil(activeQuest.gold*.28))*(1+(state.facilities?.armory||0)*.05)),x=Math.floor((activeQuest.xp+Math.max(0,enemies.length-1)*Math.ceil(activeQuest.xp*.2))*(1+(state.facilities?.library||0)*.05));let pay=payParty(g),share=pay.total;g-=share;state.gold+=g;state.xp+=x;let companionLevelNotices=awardCompanionXP(Math.floor(x*(1+(state.facilities?.training||0)*.1)));state.rep+=activeQuest.rank===0?3:activeQuest.rank*4+3;state.completed++;hero.hp=Math.min(hero.maxHp,hero.hp+Math.ceil(hero.maxHp*.2));hero.mp=Math.min(hero.maxMp,hero.mp+2);party.forEach(m=>m.currentHp=Math.min(m.hp,m.currentHp+Math.ceil(m.hp*(.25+(state.facilities?.infirmary||0)*.1))));let msg=`You defeated the enemy group and completed <b>${activeQuest.name}</b>.<p class="gold">+${g} gold · +${x} XP · Reputation increased</p><p>You catch your breath on the road and recover a little health.</p>${companionLevelNotices.length?'<p class="gold">'+companionLevelNotices.join('<br>')+'</p>':''}`;while(state.xp>=state.level*30){state.xp-=state.level*30;state.skillPoints=Math.max(0,Number(state.skillPoints)||0)+1;state.level++;hero.maxHp+=4;hero.maxMp+=2;hero.str++;hero.def++;if(hero.cls.endsWith('Mage'))hero.int++;if(hero.cls==='Thief')hero.agi++;hero.hp=hero.maxHp;hero.mp=hero.maxMp;msg+=`<p class="green">LEVEL UP! You are now level ${state.level}.</p>`}if(promote()){msg+=`<p class="gold">GUILD PROMOTION! You are now ${ranks[state.rank]} rank.</p>`}if(drops.length)msg+=`<p class="gold">Loot: ${drops.join(', ')}</p>`;if(share)msg+=`<p class="small">Party pay: ${pay.text}. You keep ${g}G.</p>`;report.push(`Contract complete: ${activeQuest.name} (+${g}G, +${x} XP).`);$('resultTitle').textContent='VICTORY!';$('resultSprite').textContent='🏆';$('resultText').innerHTML=msg}else{let loss=Math.min(state.gold,Math.ceil(state.gold*.15));state.gold-=loss;hero.hp=Math.max(1,Math.ceil(hero.maxHp*.35));hero.mp=Math.ceil(hero.maxMp*.25);party.forEach(m=>{m.currentHp=Math.max(1,Math.ceil(m.hp*.3))});$('resultTitle').textContent='DEFEAT';$('resultSprite').textContent='💔';$('resultText').innerHTML=`<p>${esc(hero.name)} was forced to retreat. The guild healer patches you up, but the mission is lost.</p><p class="red">You lost ${loss}G in supplies and recovery costs.</p><p>You return with a lesson, not a victory. Regroup and try again.</p>`;report.push(`Retreated from ${activeQuest.name}. Recovery cost: ${loss}G.`)}render()}
+function finish(victory){if(!battleActive||!activeQuest)return;if(!/^story/.test(activeQuest.id)){if(victory){state.board=(state.board||[]).filter(p=>p.id!==activeQuest.id);state.lastDone=activeQuest.id}passDay()}evading=false;battleActive=false;won=victory;battleBusy=false;battleGuard=false;protectActive=false;selectedEnemyId=null;let drops=victory?rollDrops():[];if(/^story/.test(activeQuest.id))return storyAfter(victory,drops);show('result');if(victory){let g=Math.floor((activeQuest.gold+Math.max(0,enemies.length-1)*Math.ceil(activeQuest.gold*.28))*(1+(state.facilities?.armory||0)*.05)),x=Math.floor((activeQuest.xp+Math.max(0,enemies.length-1)*Math.ceil(activeQuest.xp*.2))*(1+(state.facilities?.library||0)*.05));let pay=payParty(g),share=pay.total;g-=share;state.gold+=g;state.xp+=x;let companionLevelNotices=awardCompanionXP(Math.floor(x*(1+(state.facilities?.training||0)*.1)));state.rep+=activeQuest.rank===0?3:activeQuest.rank*4+3;state.completed++;hero.hp=Math.min(hero.maxHp,hero.hp+Math.ceil(hero.maxHp*.2));hero.mp=Math.min(hero.maxMp,hero.mp+2);party.forEach(m=>m.currentHp=Math.min(m.hp,m.currentHp+Math.ceil(m.hp*(.25+(state.facilities?.infirmary||0)*.1))));let msg=`You defeated the enemy group and completed <b>${activeQuest.name}</b>.<p class="gold">+${g} gold · +${x} XP · Reputation increased</p><p>You catch your breath on the road and recover a little health.</p>${companionLevelNotices.length?'<p class="gold">'+companionLevelNotices.join('<br>')+'</p>':''}`;while(state.xp>=state.level*30){state.xp-=state.level*30;state.skillPoints=Math.max(0,Number(state.skillPoints)||0)+1;state.level++;hero.maxHp+=4;hero.maxMp+=2;hero.str++;hero.def++;if(hero.cls.endsWith('Mage'))hero.int++;if(hero.cls==='Thief')hero.agi++;hero.hp=hero.maxHp;hero.mp=hero.maxMp;msg+=`<p class="green">LEVEL UP! You are now level ${state.level}.</p>`}if(promote()){msg+=`<p class="gold">GUILD PROMOTION! You are now ${ranks[state.rank]} rank.</p>`}if(drops.length)msg+=`<p class="gold">Loot: ${drops.join(', ')}</p>`;if(share)msg+=`<p class="small">Party pay: ${pay.text}. You keep ${g}G.</p>`;report.push(`Contract complete: ${activeQuest.name} (+${g}G, +${x} XP).`);$('resultTitle').textContent='VICTORY!';$('resultSprite').textContent='🏆';$('resultText').innerHTML=msg}else{let loss=Math.min(state.gold,Math.ceil(state.gold*.15));state.gold-=loss;hero.hp=Math.max(1,Math.ceil(hero.maxHp*.35));hero.mp=Math.ceil(hero.maxMp*.25);party.forEach(m=>{m.currentHp=Math.max(1,Math.ceil(m.hp*.3))});$('resultTitle').textContent='DEFEAT';$('resultSprite').textContent='💔';$('resultText').innerHTML=`<p>${esc(hero.name)} was forced to retreat. The guild healer patches you up, but the mission is lost.</p><p class="red">You lost ${loss}G in supplies and recovery costs.</p><p>You return with a lesson, not a victory. Regroup and try again.</p>`;report.push(`Retreated from ${activeQuest.name}. Recovery cost: ${loss}G.`)}render()}
 try{let saved=JSON.parse(localStorage.getItem('guildboundSave')||'null');if(saved&&saved.hero){$('loadBtn').style.display='block'}}catch(e){}
 function saveData(){return {saveVersion:2,hero,state,inventory,equipped,report,selectedClass,party,partyTactics}}
 function saveMessage(text,ok){['introSaveMsg','guildSaveMsg'].forEach(id=>{let el=$(id);if(el){el.textContent=text;el.className='small '+(ok?'green':'red')}})}
 function exportSave(){if(!hero){saveMessage('Start or load an adventure before exporting.',false);return}try{let blob=new Blob([JSON.stringify(saveData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='guildbound-save.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);saveMessage('Save exported as guildbound-save.json.',true)}catch(e){saveMessage('Could not export the save.',false)}}
-function applySave(saved){if(!saved||typeof saved!=='object'||!saved.hero||typeof saved.hero!=='object'||typeof saved.hero.name!=='string'||!classes[saved.hero.cls])throw new Error('invalid save');let c=classes[saved.hero.cls];hero={...saved.hero};['hp','maxHp','mp','maxMp','str','def','agi','int'].forEach(k=>{if(!Number.isFinite(hero[k]))hero[k]=c[k]});hero.name=String(hero.name).trim().slice(0,32)||'Aldric';state={...state,...(saved.state&&typeof saved.state==='object'?saved.state:{})};state.gold=Number.isFinite(Number(state.gold))?Number(state.gold):0;state.xp=Number.isFinite(Number(state.xp))?Math.max(0,Number(state.xp)):0;state.level=Math.max(1,Number(state.level)||1);state.rank=Math.max(0,Math.min(4,Number(state.rank)||0));state.rep=Number(state.rep)||0;state.completed=Number(state.completed)||0;state.town=Number(state.town)||0;state.facilities={training:0,infirmary:0,armory:0,library:0,...(state.facilities||{})};state.guildMembers=Array.isArray(state.guildMembers)?state.guildMembers:[];state.recruitCandidates=Array.isArray(state.recruitCandidates)?state.recruitCandidates:[];state.recruitSerial=state.recruitSerial||0;state.recruitBatchRank=state.recruitBatchRank==null?(state.rank||0):state.recruitBatchRank;state.skillPoints=Number.isFinite(state.skillPoints)?Math.max(0,state.skillPoints):null;state.skills=state.skills&&typeof state.skills==='object'?state.skills:{};if(state.skillPoints==null)state.skillPoints=points();if(!state.statFix){const n=(state.level||1)-1;if(hero.cls.endsWith('Mage'))hero.int+=n;if(hero.cls==='Thief')hero.agi+=n;state.statFix=1}inventory=Array.isArray(saved.inventory)?saved.inventory.filter(x=>x&&itemDB[x.id]):[];equipped={weapon:null,armor:null,head:null,accessory:null,...(saved.equipped&&typeof saved.equipped==='object'?saved.equipped:{})};for(const k of Object.keys(equipped))if(equipped[k]&&!itemDB[equipped[k]])equipped[k]=null;report=Array.isArray(saved.report)?saved.report.map(String):[];party=Array.isArray(saved.party)?saved.party.filter(m=>m&&m.cls&&classes[m.cls]):[];partyTactics={...(saved.partyTactics&&typeof saved.partyTactics==='object'?saved.partyTactics:{})};party.forEach(m=>{if(!Number.isFinite(m.hp))m.hp=classes[m.cls].hp;if(m.currentHp==null)m.currentHp=m.hp;if(m.level==null)m.level=1;if(m.xp==null)m.xp=0;if(m.bond==null)m.bond=0;if(m.skillPoints==null)m.skillPoints=0;if(!m.skill)m.skill=companionSkill(m);if(!partyTactics[m.id])partyTactics[m.id]=m.cls==='White Mage'?'heal':m.cls==='Warrior'?'protect':'attack'});ensureGuildRoster();selectedClass=saved.selectedClass||hero.cls;$('welcomeName').textContent=hero.name.toUpperCase();$('heroBattleName').textContent=hero.name;show('game');showTab('home')}
+function applySave(saved){if(!saved||typeof saved!=='object'||!saved.hero||typeof saved.hero!=='object'||typeof saved.hero.name!=='string'||!classes[saved.hero.cls])throw new Error('invalid save');let c=classes[saved.hero.cls];hero={...saved.hero};['hp','maxHp','mp','maxMp','str','def','agi','int'].forEach(k=>{if(!Number.isFinite(hero[k]))hero[k]=c[k]});hero.name=String(hero.name).trim().slice(0,32)||'Aldric';state={...state,...(saved.state&&typeof saved.state==='object'?saved.state:{})};state.gold=Number.isFinite(Number(state.gold))?Number(state.gold):0;state.xp=Number.isFinite(Number(state.xp))?Math.max(0,Number(state.xp)):0;state.level=Math.max(1,Number(state.level)||1);state.rank=Math.max(0,Math.min(4,Number(state.rank)||0));state.rep=Number(state.rep)||0;state.completed=Number(state.completed)||0;state.town=Number(state.town)||0;state.facilities={training:0,infirmary:0,armory:0,library:0,...(state.facilities||{})};const svG=saved.state&&typeof saved.state==='object'?saved.state:{};['guildParties','guildOffers','guildDispatches'].forEach(k=>{state[k]=Array.isArray(svG[k])?svG[k].filter(x=>x&&typeof x==='object'):[]});state.guildSerial=Number(svG.guildSerial)||0;state.guildDone=Number(svG.guildDone)||0;state.guildSeeded=svG.guildSeeded?1:0;state.guildMembers=Array.isArray(state.guildMembers)?state.guildMembers:[];state.recruitCandidates=Array.isArray(state.recruitCandidates)?state.recruitCandidates:[];state.recruitSerial=state.recruitSerial||0;state.recruitBatchRank=state.recruitBatchRank==null?(state.rank||0):state.recruitBatchRank;state.skillPoints=Number.isFinite(state.skillPoints)?Math.max(0,state.skillPoints):null;state.skills=state.skills&&typeof state.skills==='object'?state.skills:{};if(state.skillPoints==null)state.skillPoints=points();if(!state.statFix){const n=(state.level||1)-1;if(hero.cls.endsWith('Mage'))hero.int+=n;if(hero.cls==='Thief')hero.agi+=n;state.statFix=1}inventory=Array.isArray(saved.inventory)?saved.inventory.filter(x=>x&&itemDB[x.id]):[];equipped={weapon:null,armor:null,head:null,accessory:null,...(saved.equipped&&typeof saved.equipped==='object'?saved.equipped:{})};for(const k of Object.keys(equipped))if(equipped[k]&&!itemDB[equipped[k]])equipped[k]=null;report=Array.isArray(saved.report)?saved.report.map(String):[];party=Array.isArray(saved.party)?saved.party.filter(m=>m&&m.cls&&classes[m.cls]):[];partyTactics={...(saved.partyTactics&&typeof saved.partyTactics==='object'?saved.partyTactics:{})};party.forEach(m=>{if(!Number.isFinite(m.hp))m.hp=classes[m.cls].hp;if(m.currentHp==null)m.currentHp=m.hp;if(m.level==null)m.level=1;if(m.xp==null)m.xp=0;if(m.bond==null)m.bond=0;if(m.skillPoints==null)m.skillPoints=0;if(!m.skill)m.skill=companionSkill(m);if(!partyTactics[m.id])partyTactics[m.id]=m.cls==='White Mage'?'heal':m.cls==='Warrior'?'protect':'attack'});ensureGuildRoster();selectedClass=saved.selectedClass||hero.cls;$('welcomeName').textContent=hero.name.toUpperCase();$('heroBattleName').textContent=hero.name;show('game');showTab('home')}
 function importSaveFile(file){if(!file){saveMessage('Choose a JSON save file first.',false);return}let reader=new FileReader();reader.onload=()=>{let saved;try{saved=JSON.parse(reader.result)}catch(e){saveMessage('That file is not valid JSON. Choose a Guildbound save file.',false);return}try{applySave(saved);localStorage.setItem('guildboundSave',JSON.stringify(saveData()));saveMessage('Save imported. Welcome back, '+hero.name+'!',true)}catch(e){saveMessage('That file is not a valid Guildbound save.',false)}};reader.onerror=()=>saveMessage('Could not read that file.',false);reader.readAsText(file)}
 $('loadBtn').onclick=()=>{try{let saved=JSON.parse(localStorage.getItem('guildboundSave'));if(!saved||!saved.hero)return;applySave(saved)}catch(e){alert('Could not load that save.')}};
 ['introImportInput','guildImportInput'].forEach(id=>{let el=$(id);if(el)el.addEventListener('change',()=>{let f=el.files&&el.files[0];importSaveFile(f);el.value=''})});
@@ -3172,7 +3365,7 @@ const npcs={
  shop:{name:'🧺 Marla, General Store',hi:()=>'Welcome in! Buy something, or at least do not bleed on the floor.',
   talk:[['Heard any rumors?',()=>['Wolves got bold after the old hunter vanished.','Goblins are charging a toll. In turnips!','A lantern was seen near the barrow at midnight.'][state.completed%3]],['Any discounts?',()=>'Invest in the town and I can trim prices. You are at '+off()+'% off.']]},
  inn:{name:'🍲 Old Hobb, Innkeeper',hi:()=>'Stew is hot and the beds are mostly clean.',
-  talk:[['Rest (10G)',()=>{if(state.gold<10)return 'No coin, no bed. Sorry, friend.';state.gold-=10;state.day=(state.day||1)+1;hero.hp=hero.maxHp;hero.mp=hero.maxMp;party.forEach(m=>m.currentHp=m.hp);return 'You wake fully restored.'}]]}
+  talk:[['Rest (10G)',()=>{if(state.gold<10)return 'No coin, no bed. Sorry, friend.';state.gold-=10;passDay();hero.hp=hero.maxHp;hero.mp=hero.maxMp;party.forEach(m=>m.currentHp=m.hp);return 'You wake fully restored.'}]]}
 };
 const off=()=>Math.min(20,state.town*2),cost=id=>Math.ceil(itemDB[id].price*(100-off())/100);
 function talk(k,i){said[k]=npcs[k].talk[i][1]();render()}
@@ -3416,7 +3609,7 @@ const take=list=>{if(!list.length)return;let q=list[Math.random()*list.length|0]
 for(let rank of [0,state.rank])if(!state.board.some(p=>questById(p.id).rank===rank))take(pool.filter(q=>q.rank===rank));
 while(state.board.length<(state.rank?4:3)&&pool.length)take(pool)}
 function renderBoard(){refreshBoard();$('questList').innerHTML=`<p class="gold">Day ${state.day} · ${state.board.length} notices on the board</p>`+state.board.map(p=>[p,questById(p.id)]).sort((a,b)=>a[1].rank-b[1].rank).map(([p,q])=>{let left=p.expires-state.day;return `<div class="quest"><div><strong>${q.name}</strong> <span class="badge">${q.diff}</span>${p.urgent?' <span class="badge urgent">URGENT +40%</span>':''}<br><span class="small">${q.desc}</span><br><span class="small">Posted by ${p.client} · ${left?'stays '+left+' more day'+(left>1?'s':''):'last day'}</span><br><span class="small">Reward: ${p.urgent?Math.round(q.gold*1.4):q.gold}G · ${q.xp} XP</span></div><button onclick="startQuest('${q.id}')">ACCEPT</button></div>`}).join('')+'<button style="width:100%" onclick="waitDay()">WAIT UNTIL TOMORROW</button><p class="small">Notices change as days pass. Higher-rank work appears as your reputation grows.</p>'}
-function waitDay(){state.day++;report.push('A day passes. It is now day '+state.day+'.');render()}
+function waitDay(){passDay();report.push('A day passes. It is now day '+state.day+'.');render()}
 
 const TREE={
 Warrior:{p:[['skin','Iron Skin','def',2],['vigor','Vitality','hp',8]],a:[['Vanguard',['slam','Shield Slam',3,'Strike and raise your guard.',{x:1.2,guard:1}],['rally','Rallying Cry',5,'Heal the whole party.',{heal:.3}]],['Berserker',['cleave','Cleave',4,'Hit every enemy.',{x:.9,all:1}],['execute','Execute',5,'Huge blow, doubled on wounded foes.',{x:1.8,low:1}]]]},
