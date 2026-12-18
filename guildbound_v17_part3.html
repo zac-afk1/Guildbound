@@ -3304,7 +3304,7 @@ function enemyMarkup(e){if(e.kind==='wolf')return wolfMarkup();if(e.kind==='slim
 let partySelectionAction=null,partySelectionIds=[];
 function openPartySelection(onConfirm,defaults){
  ensureGuildRoster();partySelectionAction=onConfirm;partySelectionIds=[...new Set(defaults||party.map(m=>m.id))].filter(id=>state.guildMembers.some(m=>m.id===id)).slice(0,maxPartySize());
- const modal=$('partyModal');modal.innerHTML=`<div><h2>⚔ CHOOSE YOUR PARTY</h2><p class="small">Choose up to ${maxPartySize()} companion${maxPartySize()===1?'':'s'} for this expedition. Your choices can change before every quest.</p><div id="partyChoices" class="goods"></div><p id="partyChoiceCount" class="small gold"></p><div class="row"><button id="partyConfirm">SET OUT →</button><button id="partyCancel">CANCEL</button></div></div>`;
+ const modal=$('partyModal');modal.innerHTML=`<div><h2>⚔ CHOOSE YOUR PARTY</h2><p class="small">Choose up to ${maxPartySize()} companion${maxPartySize()===1?'':'s'} for this expedition. You lead this party yourself. Your choices can change before every quest.</p><div id="partyChoices" class="goods"></div><p id="partyChoiceCount" class="small gold"></p><div class="row"><button id="partyConfirm">HEAD OUT →</button><button id="partyCancel">CANCEL</button></div></div>`;
  const draw=()=>{const list=$('partyChoices');list.innerHTML=(state.guildMembers||[]).map(p=>{const m=party.find(x=>x.id===p.id)||state.roster?.[p.id]||freshMember(p),chosen=partySelectionIds.includes(p.id);return `<div class="good"><span class="pface">${companionMarkup(m)}</span><div><b>${m.name}</b><br><span class="small">Lv ${m.level||1} ${m.cls}${p.storyGuest?' · Story ally':''}<br>${p.bio||''}</span></div><button data-party-pick="${p.id}" ${!chosen&&partySelectionIds.length>=maxPartySize()?'disabled':''}>${chosen?'SELECTED':'SELECT'}</button></div>`}).join('')||'<p class="small">No companions are available. You will travel alone.</p>';$('partyChoiceCount').textContent=`${partySelectionIds.length}/${maxPartySize()} selected`};
  draw();modal.classList.add('open');$('partyChoices').onclick=e=>{const b=e.target.closest('[data-party-pick]');if(!b)return;const id=b.dataset.partyPick;if(partySelectionIds.includes(id))partySelectionIds=partySelectionIds.filter(x=>x!==id);else if(partySelectionIds.length<maxPartySize())partySelectionIds.push(id);draw()};$('partyConfirm').onclick=()=>{const oldIds=party.map(m=>m.id);party=partySelectionIds.map(id=>{let m=party.find(x=>x.id===id)||state.roster?.[id]||freshMember(state.guildMembers.find(x=>x.id===id));m.currentHp=Math.max(1,m.currentHp||m.hp);return m});party.forEach(m=>{partyTactics[m.id]=partyTactics[m.id]||(m.cls==='White Mage'?'heal':m.cls==='Warrior'?'protect':'attack')});partyJoinScene(party.map(m=>m.id).filter(id=>!oldIds.includes(id)),oldIds);sndSfx('confirm');modal.classList.remove('open');render();if(partySelectionAction)partySelectionAction()};$('partyCancel').onclick=()=>{sndSfx('cancel');modal.classList.remove('open')};
 }
@@ -3851,7 +3851,7 @@ function companionMarkup(m){
 }
 
 /* === Sound design: chiptune effects and music made in code with the Web Audio API === */
-const SND={ctx:null,master:null,musicBus:null,sfxBus:null,noise:null,on:true,vol:.7,unlocked:false,track:null,timer:null,pending:false,lockTimer:null,musicDelay:0,battleTrack:'battle',step:0,next:0,lastScreen:null};
+const SND={ctx:null,master:null,musicBus:null,sfxBus:null,noise:null,on:true,vol:.7,unlocked:false,track:null,timer:null,pending:false,lockTimer:null,musicDelay:0,battleTrack:'battle',step:0,next:0,lastScreen:null,lastSfxAt:0};
 try{const a=JSON.parse(localStorage.getItem('guildboundAudio')||'{}');if(typeof a.on==='boolean')SND.on=a.on;if(Number.isFinite(a.vol))SND.vol=Math.max(0,Math.min(1,a.vol))}catch(e){}
 function sndStore(){if(state&&typeof state==='object'){state.soundOn=SND.on;state.soundVol=SND.vol}try{localStorage.setItem('guildboundAudio',JSON.stringify({on:SND.on,vol:SND.vol}))}catch(e){}}
 function sndCtx(){
@@ -3901,9 +3901,11 @@ const SND_SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 function sndNote(n){const m=/^([A-G])([#b]?)(-?\d)$/.exec(n);if(!m)return 0;const s=SND_SEMI[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);return 440*Math.pow(2,(((Number(m[3])+1)*12+s)-69)/12)}
 function sndSfx(name){
  if(!SND.on)return;
+ SND.lastSfxAt=performance.now();
  const T=(f,d,o)=>sndTone(typeof f==='string'?sndNote(f):f,d,o),N=(d,o)=>sndNoise(d,o);
  const arp=(notes,type,vol,gap,len,extra)=>notes.forEach((n,i)=>{const o={type:type||'square',vol:vol||.13,when:i*gap};if(extra)Object.assign(o,extra);T(n,len||.09,o)});
  switch(name){
+  case 'tap':T('D6',.035,{vol:.07});T('A6',.05,{vol:.06,when:.03});break;
   case 'cursor':T(1320,.04,{vol:.08});break;
   case 'confirm':T(988,.06,{vol:.11});T(1319,.09,{vol:.11,when:.055});break;
   case 'cancel':T(659,.06,{vol:.1});T(440,.09,{vol:.1,when:.055});break;
@@ -3983,10 +3985,11 @@ function sndMusicStart(track){
 function sndMusicTick(){
  const c=SND.ctx;if(!c||!SND.track||!SND.on)return;
  const T=SND_MUSIC[SND.track];if(!T)return;
+ if(SND.next<c.currentTime-.05)SND.next=c.currentTime+.03;
  const stepDur=60/T.bpm/4;
  const rows=T.ch.map(ch=>[ch[0].split(' '),ch[1],ch[2]]);
  const total=Math.max.apply(null,rows.map(r=>r[0].length));
- while(SND.next<c.currentTime+.18){
+ while(SND.next<c.currentTime+.28){
   const time=SND.next;
   rows.forEach(([a,kind,vol])=>{
    const tok=a[SND.step%a.length];
@@ -4001,7 +4004,7 @@ function sndMusicTick(){
    else sndTone(f,dur,{type:'square',vol:vol||.09,at:time,bus:SND.musicBus,attack:.004});
   });
   SND.step++;SND.next+=stepDur;
-  if(!T.loop&&SND.step>=total){clearInterval(SND.timer);SND.timer=null;SND.track=null;SND.step=0;SND.next=0;break}
+  if(T.loop===false&&SND.step>=total){clearInterval(SND.timer);SND.timer=null;SND.track=null;SND.step=0;SND.next=0;break}
  }
 }
 function sndFanfare(kind){
@@ -4089,6 +4092,15 @@ function typeStoryStart(el,text){
  const b=$('soundToggle'),s=$('soundVol');
  if(b)b.addEventListener('click',sndToggle);
  if(s)s.addEventListener('input',()=>sndSetVol(Number(s.value)/100));
+ document.addEventListener('click',e=>{
+  if(!SND.on||!SND.unlocked)return;
+  const btn=e.target.closest('button,a,[role="button"],[onclick]');
+  if(!btn||btn.disabled||btn.closest('#soundDock'))return;
+  if(performance.now()-(SND.lastSfxAt||0)<45)return;
+  sndSfx('tap');
+ });
+ document.addEventListener('pointerdown',()=>{if(SND.unlocked&&SND.on&&SND.ctx&&SND.ctx.state!=='running')SND.ctx.resume().catch(()=>{})},true);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SND.on&&SND.ctx&&SND.ctx.state==='suspended'){SND.ctx.resume().catch(()=>{});SND.next=0}});
  sndSyncUI();
  ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,sndUnlock,{capture:true,passive:true}));
 })();
