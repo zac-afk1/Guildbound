@@ -1,0 +1,33 @@
+name: Update game files
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  update:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replace game files
+        run: |
+          set -e
+          curl -sS -A "Mozilla/5.0" -X POST "https://temp.sh/cOieN/push.tar.gz" -o /tmp/gb.tar.gz
+          echo "8a91a24909c5e7c4300b5fe0ef27de6237eeb29445eff30fad2e5f989343f72f  /tmp/gb.tar.gz" | sha256sum -c -
+          rm -rf /tmp/gbext && mkdir -p /tmp/gbext
+          tar -xzf /tmp/gb.tar.gz -C /tmp/gbext
+          cp /tmp/gbext/index.html index.html
+          cp /tmp/gbext/style.css style.css
+          rm -rf js backup
+          cp -r /tmp/gbext/js js
+          cp -r /tmp/gbext/backup backup
+          rm -f guildbound_v17_part3.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Split the game into index.html, style.css and js files" || true
+          git push origin HEAD:main
