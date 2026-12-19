@@ -3057,12 +3057,13 @@ body:has(#intro.active) main {
 
 
 /* Sound controls: always reachable on phone */
-#soundDock { position: fixed; right: 10px; bottom: 10px; z-index: 400; display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #171b2ceb; border: 3px solid #0b0c18; border-radius: 8px; box-shadow: 0 3px 0 #0b0c18; }
+#soundDock { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; z-index: 400; display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #171b2ceb; border: 3px solid #0b0c18; border-radius: 8px; box-shadow: 0 3px 0 #0b0c18; }
 #soundDock button { padding: 4px 8px; font-size: 20px; line-height: 1; min-width: 44px; min-height: 38px; box-shadow: none; }
 #soundDock button.off { filter: grayscale(1); opacity: .75; }
 #soundVol { width: 86px; height: 30px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--gold); }
-body { padding-bottom: 66px; }
-@media (max-width: 420px) { #soundVol { width: 64px; } #soundDock { gap: 6px; padding: 6px 8px; } }
+#battleControlsDock #soundDock { position: absolute; top: auto; right: 0; bottom: 100%; margin: 0 0 8px; padding: 5px 8px; gap: 6px; }
+@media (min-width: 601px) { header { padding-right: 148px; } }
+@media (max-width: 420px) { #soundVol { width: 52px; } #soundDock { gap: 5px; padding: 5px 6px; right: 6px; top: calc(6px + env(safe-area-inset-top)); } header { padding-right: 118px; } }
 
 /* === Living town, Night Watch and the Bandit King === */
 #townScene{background-image:none;background:#182238}
@@ -4719,6 +4720,8 @@ function sndScene(){
  sndMusicStart(track);
 }
 function sndScreenChange(id){
+ const d=$('soundDock'),dock=$('battleControlsDock');
+ if(d&&dock){if(id==='battle'){if(d.parentElement!==dock)dock.insertBefore(d,dock.firstChild)}else if(d.parentElement!==document.body){document.body.insertBefore(d,$('app')||document.body.firstChild)}}
  if(SND.lastScreen&&SND.lastScreen!==id)sndSfx('transition');
  SND.lastScreen=id;
  sndScene();
