@@ -1,0 +1,23 @@
+/* === Guild ranks, guildmaster, companions pool and recruiting === */
+const ranks=["Novice","Apprentice","Journeyman","Veteran","Champion"];
+const RANK_REP=[20,60,130,250];
+const guildmasterTitle=()=>state.guildmaster==='player'?'🧙 Rowena, Retired':'🧙 Guildmaster Rowena';
+function setGuildmaster(who){state.guildmaster=who;report.push(who==='player'?hero.name+' is now Guildmaster of Brackenridge.':'Rowena leads the guild.');render()}
+const mainDone=()=>state.mainDone??((state.story?1:0)+(state.story2?1:0)+(state.story3?1:0)+(state.story4?1:0)+(state.story5?1:0));
+const rankReady=()=>state.rank<4&&state.rep>=RANK_REP[state.rank]&&(state.rank<3||mainDone()>=4);
+function promote(){if(!rankReady())return false;state.rank++;state.recruitCandidates=[rollRecruit(),rollRecruit(),rollRecruit()];state.recruitBatchRank=state.rank;return true}
+const companionPool=[
+ {id:'brom',name:'Brom Ironbrow',cls:'Warrior',role:'Shieldbearer',cut:10,hp:30,atk:7,def:4,emoji:'🛡️',bio:'A steady veteran who protects the party.'},
+ {id:'lyra',name:'Lyra Quickstep',cls:'Thief',role:'Scout',cut:12,hp:23,atk:8,def:2,emoji:'🗡️',bio:'A quick scout who strikes vulnerable foes.'},
+ {id:'sister-elin',name:'Sister Elin',cls:'White Mage',role:'Healer',cut:14,hp:22,atk:4,def:2,emoji:'✚',bio:'A traveling healer who mends the wounded.'},
+ {id:'corvin',name:'Corvin Ash',cls:'Black Mage',role:'Spellcaster',cut:15,hp:20,atk:10,def:1,emoji:'🔮',bio:'A gifted but temperamental battle mage.'}
+] ;
+function maxGuildRecruits(){return Math.min(5,1+(state.rank||0))}
+function recruitedGuildCount(){return (state.guildMembers||[]).filter(m=>!m.storyGuest).length}
+function maxPartySize(){return Math.min(3,1+(state.rank||0))}
+function ensureGuildRoster(){state.guildMembers=state.guildMembers||[];state.relationships=state.relationships||{};state.bondQuests=state.bondQuests&&typeof state.bondQuests==='object'?state.bondQuests:{};state.recruitCandidates=state.recruitCandidates||[];state.recruitSerial=state.recruitSerial||0;if(state.recruitBatchRank==null)state.recruitBatchRank=state.rank||0;if((state.rank||0)>state.recruitBatchRank||(!state.recruitCandidates.length&&recruitedGuildCount()<maxGuildRecruits())){if(recruitedGuildCount()<maxGuildRecruits())state.recruitCandidates=[rollRecruit(),rollRecruit(),rollRecruit()];state.recruitBatchRank=state.rank||0;}for(const m of state.guildMembers){if(!companionPool.some(x=>x.id===m.id))companionPool.push(m)}for(const m of (party||[])){if(!state.guildMembers.some(x=>x.id===m.id)){state.guildMembers.push(m);if(!companionPool.some(x=>x.id===m.id))companionPool.push(m);state.roster={...(state.roster||{}),[m.id]:m}}}}
+const recruitFirst=['Alden','Mira','Tobin','Seren','Darian','Nessa','Bram','Elowen','Kellan','Iris',' Rowan','Fen'];
+const recruitLast=['Stone','Vale','Thorn','Ashford','Moss','Rivers','Dusk','Fairwind','Oakheart','Wren'];
+function rollRecruit(){const cls=['Warrior','Thief','White Mage','Black Mage'][Math.floor(Math.random()*4)],n=++state.recruitSerial,id='recruit-'+n;const base={Warrior:[29,7,4],Thief:[23,8,2],'White Mage':[22,4,2],'Black Mage':[20,9,1]}[cls];const first=recruitFirst[Math.floor(Math.random()*recruitFirst.length)].trim(),last=recruitLast[Math.floor(Math.random()*recruitLast.length)];return {id,name:first+' '+last,cls,role:{Warrior:'Vanguard',Thief:'Scout','White Mage':'Healer','Black Mage':'Arcanist'}[cls],cut:10+Math.floor(Math.random()*5),hp:base[0]+Math.floor(Math.random()*5),atk:base[1]+Math.floor(Math.random()*3),def:base[2]+Math.floor(Math.random()*3),emoji:'',bio:'A promising adventurer seeking a place in the guild.',hireCost:10+state.rank*20+Math.floor(Math.random()*10)}}
+function refreshRecruitCandidates(){ensureGuildRoster();if(recruitedGuildCount()>=maxGuildRecruits()){report.push('Your current guild rank has no remaining recruitment place. Earn a promotion to unlock another.');render();return}state.recruitCandidates=[rollRecruit(),rollRecruit(),rollRecruit()];state.recruitBatchRank=state.rank||0;sndSfx('confirm');report.push('Three new applicants arrive at the guild.');render()}
+function hireGuildMember(id){ensureGuildRoster();const c=state.recruitCandidates.find(x=>x.id===id);if(recruitedGuildCount()>=maxGuildRecruits()){report.push('You have filled the recruitment place available at this rank. A promotion unlocks another.');render();return}if(!c||state.guildMembers.some(x=>x.id===id)||state.gold<c.hireCost)return;state.gold-=c.hireCost;sndSfx('coin');const m=freshMember(c);state.guildMembers.push(m);state.roster={...(state.roster||{}),[m.id]:m};if(!companionPool.some(x=>x.id===m.id))companionPool.push(c);state.recruitCandidates=state.recruitCandidates.filter(x=>x.id!==id);report.push(m.name+' joined the Brackenridge guild.');render()}

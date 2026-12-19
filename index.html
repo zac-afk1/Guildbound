@@ -1,14 +1,84 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="0; url=guildbound_v17_part3.html">
-<title>Guildbound</title>
-<style>body{background:#13111a;color:#f2efe9;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}a{color:#f0c36a}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Guildbound: Chronicles of the Adventurers' Guild</title>
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-<p><a href="guildbound_v17_part3.html">Open Guildbound</a></p>
-<script>location.replace("guildbound_v17_part3.html");</script>
+<body><div id="app">
+<div id="soundDock" role="group" aria-label="Sound settings"><button id="soundToggle" type="button" aria-label="Sound on. Tap to mute." aria-pressed="true">🔊</button><input id="soundVol" type="range" min="0" max="100" step="5" value="70" aria-label="Sound volume"></div>
+<header><div class="logo">GUILDBOUND<br><span style="font-size:9px;color:#d8d0b7">CHRONICLES OF THE ADVENTURERS' GUILD</span></div><div id="hud">A new tale awaits...</div></header>
+<main>
+<section id="intro" class="screen active"><div class="creator">
+<div class="cr-sub">A courier has vanished. Something stirs in the Silent Crypt.<br><b class="gold">Who will you become?</b></div>
+<button id="loadBtn" style="display:none;width:100%">CONTINUE SAVED ADVENTURE →</button>
+<div class="actions"><button onclick="exportSave()">EXPORT SAVE</button><button onclick="document.getElementById('introImportInput').click()">IMPORT SAVE</button></div><input type="file" id="introImportInput" accept=".json,application/json" hidden><p id="introSaveMsg" class="small" role="status"></p>
+<div class="cr-stage" id="crStage"><div id="titleArt"></div><div class="cr-rune"></div><div id="preview"></div><div class="cr-badge" id="crBadge"></div><button class="cr-roll" id="crRandom">🎲 SURPRISE ME</button></div>
+<div class="menu-modal-tabs"><button data-ct="calling" class="selected">⚔ Calling</button><button data-ct="look">🎨 Look</button><button data-ct="past">📜 Past</button><button data-ct="name">✎ Name</button></div>
+<div class="cr-panel">
+<div data-cp="calling"><div class="cr-cls" id="classChoices"><button data-class="Warrior"><span class="ci">⚔</span>Warrior</button><button data-class="Thief"><span class="ci">🗡</span>Thief</button><button data-class="White Mage"><span class="ci">✚</span>White Mage</button><button data-class="Black Mage"><span class="ci">✦</span>Black Mage</button></div><div id="classInfo"></div></div>
+<div data-cp="look" hidden><div id="swatches"></div><button id="lookDice" style="width:100%;margin-top:6px">🎲 RANDOM LOOK</button></div>
+<div data-cp="past" hidden><div class="cr-bg" id="bgChoices"></div><p class="small" id="bgInfo"></p></div>
+<div data-cp="name" hidden><label for="heroName">Your name</label><input id="heroName" maxlength="16" value="Aldric"><button id="diceBtn" style="width:100%;margin-top:6px">🎲 RANDOM NAME</button><p id="classHint" class="small">Choose a calling to continue.</p></div>
+</div>
+<button id="startBtn" disabled>JOIN THE GUILD →</button>
+</div></section>
+<section id="game" class="screen">
+ <div class="nav"><button data-tab="home" class="selected">Guild Hall</button><button data-tab="quests">Quest Board</button><button data-tab="character">Character</button><button data-tab="town">Town</button><button data-tab="office" id="officeNavBtn" class="nav-wide" hidden>Guild Office</button></div>
+ <div id="homeTab">
+  <div class="scene guild"><div class="pixel">🛡️ 🍺 ⚔️</div><div class="scene-label">THE BRACKENRIDGE ADVENTURERS' GUILD</div></div>
+  <div class="panel"><h2>WELCOME, <span id="welcomeName"></span></h2><p id="storyText">The guildmaster looks you over and slides a brass membership token across the counter.</p><div class="stats" id="homeStats"></div></div>
+  <div id="mqBox"></div><div id="guildManagement"></div><div class="panel"><h2>YOUR PARTY</h2><div id="partyRoster"></div></div><div id="gmBox"></div>
+  <div class="panel"><h2>SAVE DATA</h2><p class="small">Keep a backup of your adventure on this device.</p><div class="actions"><button onclick="exportSave()">EXPORT SAVE</button><button onclick="document.getElementById('guildImportInput').click()">IMPORT SAVE</button></div><input type="file" id="guildImportInput" accept=".json,application/json" hidden><p id="guildSaveMsg" class="small" role="status"></p></div>
+  <div class="panel"><h2>RECENT REPORTS</h2><div id="reports">No reports yet.</div></div>
+ </div>
+ <div id="questsTab" style="display:none"><div class="scene town"><div class="pixel">📜 🪧 📜</div><div class="scene-label">CONTRACTS & BOUNTIES</div></div><div class="panel"><h2>QUEST BOARD</h2><p class="small">Choose a list to open. Days pass when you finish a contract or wait here.</p><div id="questMenuGrid" class="guild-menu-grid"></div><button style="width:100%;margin-top:8px" onclick="waitDay()">WAIT UNTIL TOMORROW</button></div></div>
+ <div id="characterTab" style="display:none">
+  <div class="panel"><h2>YOUR ADVENTURER</h2><div class="avatar-stage"><div id="characterAvatar"></div><div class="avatar-caption" id="avatarCaption">A NEW ADVENTURER</div></div><div class="notice small">Your appearance updates as you change equipment.</div></div>
+  <div class="panel"><h2>CHARACTER MENU</h2><p class="small">Your details and belongings are organized into quick-access screens.</p><div class="guild-menu-grid"><button onclick="openCharacterMenu('sheet')"><span>📋</span><b>Character Sheet</b><small>Stats, level & progress</small></button><button onclick="openCharacterMenu('gear')"><span>🛡️</span><b>Equipment</b><small>Currently equipped gear</small></button><button onclick="openCharacterMenu('bag')"><span>🎒</span><b>Backpack</b><small id="bagMenuSummary">Items carried</small></button></div></div>
+  <div id="characterDataStore" style="display:none"><div id="characterSheet"></div><div id="equipment" class="equip-list"></div><p class="small" id="inventorySummary">Your carried items.</p><div id="inventory" class="inventory-grid"></div></div>
+ </div>
+ <div id="officeTab" style="display:none"><div class="scene guild"><div class="pixel">🏛️ 📜 🛡️</div><div class="scene-label">THE GUILDMASTER’S OFFICE</div></div><div id="officeBox"></div></div>
+ <div id="townTab" style="display:none"><div class="scene town town-living" id="townScene"></div><div id="townChanges"></div><div id="townEvent"></div><div class="panel"><h2>A TOWN WITH ROOM TO GROW</h2><p>As your reputation rises, your success can help Brackenridge prosper.</p><div id="townInfo"></div><div class="guild-menu-grid" style="grid-template-columns:1fr"><button onclick="openGuildList('projects')"><span>🏗</span><b>Town Projects</b><small id="townProjectSummary">0 of 5 complete</small></button></div><button id="donateBtn" style="margin-top:8px">INVEST 25G IN THE TOWN</button></div><div id="townWatchPanel"></div><div id="townNpcs"></div></div>
+</section>
+<section id="battle" class="screen">
+ <div class="panel"><div class="battle-topline"><span id="battleRound">ROUND 1</span><span id="battleDifficulty">FIELD ENCOUNTER</span></div><h2 id="battleTitle">A FOE APPROACHES!</h2><p id="battleDesc">A creature blocks your path.</p>
+ <div class="battlefield forest" id="battlefield"><div class="battle-ground"></div><div class="battle-party" id="battleParty"><div class="battle-sprite hero" id="heroSprite"><div id="heroBattleArt">🛡️</div><div class="battle-name" id="heroBattleName">HERO</div></div></div><div class="battle-vs">VS</div><div class="battle-foes" id="battleFoes"></div></div>
+ <div class="intent" id="enemyIntent">⚠ The enemy is watching your movements.</div>
+ <div class="combatants"><div class="combatant-card"><b id="heroHpText">HP 30/30</b><div class="bars"><span id="heroHpBar" style="width:100%"></span></div><b id="heroMpText">MP 5/5</b><div class="bars mp"><span id="heroMpBar" style="width:100%"></span></div><span class="small" id="heroBattleStatus">Ready</span></div><div class="combatant-card"><b id="enemyHpText">Enemies</b><div class="bars"><span id="enemyHpBar" style="width:100%;background:#e77b78"></span></div><span class="small" id="enemyStatus">Waiting...</span></div></div>
+ <div class="battle-controls-dock" id="battleControlsDock"><p class="small" id="targetHelp">Tap an enemy to choose your target.</p><div class="actions" id="battleActions"></div></div><div id="battleLog" class="notice battle-feedback">Choose your action.</div><div class="panel tactics-panel"><h3>PARTY ORDERS</h3><p class="small">Set each companion's behavior for this battle. Orders persist between encounters.</p><div id="partyOrders" class="party-orders"></div></div><div class="small" style="margin-top:9px">Tip: Watch the enemy's intent. Defending is strongest against heavy attacks.</div>
+ </div>
+</section>
+<section id="story" class="screen"><div class="panel"><h2>⭐ MAIN QUEST · A FAVOR OWED</h2><div class="scene guild" id="storyScene"><div class="pixel" id="storyArt"></div><div class="scene-label" id="storySceneLabel">THE GUILD HALL</div></div><div class="notice" id="storyLine"></div><div class="actions" id="storyBtns" style="grid-template-columns:1fr"></div></div></section>
+<section id="result" class="screen"><div class="panel"><h1 id="resultTitle">VICTORY!</h1><div class="scene town"><div class="pixel" id="resultSprite">🏆</div></div><div id="resultText"></div><div class="result-actions"><button id="returnBtn">RETURN TO THE GUILD</button><button id="nextQuestBtn">TAKE ANOTHER QUEST</button></div></div></section>
+</main><footer>GUILDBOUND · A growing legend, one contract at a time</footer>
+</div>
+<script src="js/core.js"></script>
+<script src="js/items.js"></script>
+<script src="js/guild.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/companions.js"></script>
+<script src="js/guild-hall.js"></script>
+<script src="js/guild-office.js"></script>
+<script src="js/render.js"></script>
+<script src="js/battles.js"></script>
+<script src="js/saves.js"></script>
+<script src="js/town.js"></script>
+<script src="js/night-watch.js"></script>
+<script src="js/bandit-war.js"></script>
+<script src="js/town-events.js"></script>
+<script src="js/town-favors.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/story.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/creator.js"></script>
+<script src="js/story-late.js"></script>
+<script src="js/pixel-art.js"></script>
+<script src="js/data-extra.js"></script>
+<script src="js/forge-board.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/sound.js"></script>
 </body>
 </html>
