@@ -1,0 +1,23 @@
+name: update-game-file
+on:
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          curl -sS -X POST -o /tmp/gb.html "https://temp.sh/PFJPz/guildbound_v17_part3.html"
+          test "$(wc -c < /tmp/gb.html)" = "370572"
+          echo "45630a9c9d7daa64d1551fd374ae4d880b569b51ff6fc782333e661b8a69cf42  /tmp/gb.html" | sha256sum -c -
+          cp /tmp/gb.html guildbound_v17_part3.html
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add guildbound_v17_part3.html
+          git commit -m "Move sound toggle out of the way of battle buttons"
+          git push origin HEAD:main
